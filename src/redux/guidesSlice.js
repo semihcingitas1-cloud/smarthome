@@ -5,13 +5,13 @@ import { DEFAULT_GUIDES_CONTENT, GUIDE_SECTIONS } from '../data/guidesContent';
 
 const BASE_URL = "https://ornekciceksitesi.com";
 
-// Endpoint ve veri şeması: proje kökündeki GUIDES_API.md
-//   GET    /guides                          → herkese açık, sadece yayındaki içerik
-//   GET    /editor/guides                   → editör, yayında olmayanlar dahil
-//   POST   /editor/guides/:section          → yeni kayıt   (section: catalogs | installs | videos)
-//   PUT    /editor/guides/:section/:id      → güncelle
-//   DELETE /editor/guides/:section/:id      → sil
-//   POST   /editor/guides/catalogs/upload   → PDF yükle (multipart, alan adı: file) → { url }
+// Backend: routes/guide.js, controls/guide.js, models/guide.js (ayrıntı: GUIDES_API.md)
+//   GET    /guides                         → herkese açık, sadece yayındaki içerik
+//   GET    /admin/guides                   → editör+, taslaklar dahil
+//   POST   /admin/guides/:section          → yeni kayıt   (section: catalogs | installs | videos)
+//   PUT    /admin/guides/:section/:id      → güncelle (sadece gönderilen alanlar)
+//   DELETE /admin/guides/:section/:id      → sil
+//   POST   /admin/guides/catalogs/upload   → PDF yükle { file: dataURL, name } → { url, publicId }
 
 const authConfig = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
 const errMsg = (error, fallback) => error?.response?.data?.message || fallback;
@@ -37,7 +37,7 @@ export const fetchGuides = createAsyncThunk('guides/fetchPublic', async (_, { re
 export const fetchEditorGuides = createAsyncThunk('guides/fetchEditor', async (_, { rejectWithValue }) => {
 
   try {
-    const { data } = await axios.get(`${BASE_URL}/editor/guides`, { ...authConfig(), timeout: 10000 });
+    const { data } = await axios.get(`${BASE_URL}/admin/guides`, { ...authConfig(), timeout: 10000 });
     return pickSections(data);
   } catch (error) {
     return rejectWithValue(errMsg(error, 'Rehber içeriği sunucudan alınamadı.'));
@@ -47,7 +47,7 @@ export const fetchEditorGuides = createAsyncThunk('guides/fetchEditor', async (_
 export const createGuideItem = createAsyncThunk('guides/create', async ({ section, item }, { rejectWithValue }) => {
 
   try {
-    const { data } = await axios.post(`${BASE_URL}/editor/guides/${section}`, item, authConfig());
+    const { data } = await axios.post(`${BASE_URL}/admin/guides/${section}`, item, authConfig());
     return { section, item: data?.data ?? data };
   } catch (error) {
     return rejectWithValue(errMsg(error, 'Kayıt eklenemedi.'));
@@ -57,7 +57,7 @@ export const createGuideItem = createAsyncThunk('guides/create', async ({ sectio
 export const updateGuideItem = createAsyncThunk('guides/update', async ({ section, id, item }, { rejectWithValue }) => {
 
   try {
-    const { data } = await axios.put(`${BASE_URL}/editor/guides/${section}/${id}`, item, authConfig());
+    const { data } = await axios.put(`${BASE_URL}/admin/guides/${section}/${id}`, item, authConfig());
     return { section, id, item: data?.data ?? data };
   } catch (error) {
     return rejectWithValue(errMsg(error, 'Kayıt güncellenemedi.'));
@@ -67,7 +67,7 @@ export const updateGuideItem = createAsyncThunk('guides/update', async ({ sectio
 export const deleteGuideItem = createAsyncThunk('guides/delete', async ({ section, id }, { rejectWithValue }) => {
 
   try {
-    await axios.delete(`${BASE_URL}/editor/guides/${section}/${id}`, authConfig());
+    await axios.delete(`${BASE_URL}/admin/guides/${section}/${id}`, authConfig());
     return { section, id };
   } catch (error) {
     return rejectWithValue(errMsg(error, 'Kayıt silinemedi.'));
@@ -77,10 +77,19 @@ export const deleteGuideItem = createAsyncThunk('guides/delete', async ({ sectio
 export const uploadCatalogFile = createAsyncThunk('guides/uploadCatalog', async (file, { rejectWithValue }) => {
 
   try {
-    const form = new FormData();
-    form.append('file', file);
-    const { data } = await axios.post(`${BASE_URL}/editor/guides/catalogs/upload`, form, authConfig());
-    return data?.url ?? data?.data?.url;
+    if (file.type !== 'application/pdf') return rejectWithValue('Sadece PDF dosyası yüklenebilir.');
+    if (file.size > 20 * 1024 * 1024) return rejectWithValue('PDF en fazla 20 MB olabilir.');
+
+    // Ürün görselleri gibi base64 olarak gönderilir
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+
+    const { data } = await axios.post(`${BASE_URL}/admin/guides/catalogs/upload`, { file: dataUrl, name: file.name }, { ...authConfig(), timeout: 120000 });
+    return { url: data.url, publicId: data.publicId };
   } catch (error) {
     return rejectWithValue(errMsg(error, 'Dosya yüklenemedi.'));
   }
@@ -132,8 +141,10 @@ const guidesSlice = createSlice({
       .addCase(fetchGuides.pending, (state) => { state.loading = true; })
       .addCase(fetchGuides.fulfilled, (state, action) => {
         state.loading = false;
-        state.content = action.payload;
-        state.source = 'api';
+        // Sunucuda henüz hiç içerik yoksa site boş kalmasın
+        const empty = GUIDE_SECTIONS.every((k) => !action.payload[k].length);
+        state.content = empty ? DEFAULT_GUIDES_CONTENT : action.payload;
+        state.source = empty ? 'default' : 'api';
       })
       .addCase(fetchGuides.rejected, (state) => {
         state.loading = false;

@@ -34,7 +34,10 @@ const toPayload = (section, form) => {
   const base = { title: form.title.trim(), order: Number(form.order) || 0, isPublished: Boolean(form.isPublished) };
 
   if (section === 'catalogs') {
-    return { ...base, description: form.description.trim(), pages: form.pages === '' ? null : Number(form.pages), fileUrl: form.fileUrl.trim(), color: form.color };
+    const fileUrl = form.fileUrl.trim();
+    // Bu pencerede PDF yüklendiyse Cloudinary kimliği de gider (eski dosya silinsin diye)
+    const upload = form.filePublicId && fileUrl ? { filePublicId: form.filePublicId } : {};
+    return { ...base, description: form.description.trim(), pages: form.pages === '' ? null : Number(form.pages), fileUrl, color: form.color, ...upload };
   }
   if (section === 'installs') {
     return { ...base, icon: form.icon, category: form.category.trim(), duration: form.duration.trim(), difficulty: form.difficulty, tools: lines(form.toolsText), steps: lines(form.stepsText), warning: form.warning.trim() };
@@ -76,8 +79,8 @@ const ItemModal = ({ section, initial, onClose, onSave, saving, error }) => {
     setUploading(true);
     setLocalError(null);
     try {
-      const url = await dispatch(uploadCatalogFile(file)).unwrap();
-      if (url) setForm((f) => ({ ...f, fileUrl: url }));
+      const { url, publicId } = await dispatch(uploadCatalogFile(file)).unwrap();
+      if (url) setForm((f) => ({ ...f, fileUrl: url, filePublicId: publicId }));
     } catch (err) {
       setLocalError(typeof err === 'string' ? err : 'Dosya yüklenemedi.');
     } finally {
@@ -228,7 +231,12 @@ const EditorGuides = () => {
   const items = useMemo(() => sortByOrder(data[activeTab] ?? []), [data, activeTab]);
   const isEmpty = editorLoaded && !editor.catalogs.length && !editor.installs.length && !editor.videos.length;
 
-  const openModal = (item = null) => { dispatch(clearGuidesError()); setModal({ item }); };
+  // Yeni kayıt listenin sonuna eklenir
+  const openModal = (item = null) => {
+    dispatch(clearGuidesError());
+    const nextOrder = Math.max(0, ...items.map((x) => Number(x.order) || 0)) + 1;
+    setModal({ item: item ?? { order: nextOrder } });
+  };
 
   const save = async (payload) => {
 

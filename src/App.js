@@ -53,6 +53,7 @@ import EditorOrders from './pages/Editor/EditorOrders';
 import EditorSupport from './pages/Editor/EditorSupport';
 import EditorReports from './pages/Editor/EditorReports';
 import EditorQR from './pages/Editor/EditorQR';
+import EditorGuides from './pages/Editor/EditorGuides';
 
 import AdminDashboard from './pages/Admin/AdminDashboard';
 import AdminProduct from './pages/Admin/AdminProduct';
@@ -153,6 +154,7 @@ function App() {
           <Route path="/editor/support" element={<EditorSupport />} />
           <Route path="/editor/reports" element={<EditorReports />} />
           <Route exact path='/editor/qrcode' element={<EditorQR />} />
+          <Route path="/editor/guides" element={<EditorGuides />} />
 
         </Route>
 
