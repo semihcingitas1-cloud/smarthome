@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
 import axios from 'axios';
+import useSiteSettings from '../services/useSiteSettings';
 
 import { Facebook, Twitter, Instagram, Linkedin, Mail, Phone, QrCode, CheckCircle2, AlertCircle, Info, Loader2 } from 'lucide-react';
 
@@ -46,6 +47,10 @@ const BASE_URL = "https://ornekciceksitesi.com";
 const linkClass = "text-gray-600 dark:text-slate-400 hover:text-typus-dark dark:hover:text-typus-light transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-typus rounded";
 
 const Footer = () => {
+  const contact = useSiteSettings().contact || {};
+  const supportEmail = contact.email || 'destek@typushome.com';
+  const phone = contact.phone || '+90 551 133 54 10';
+  const telHref = 'tel:' + phone.replace(/[^+\d]/g, '');
 
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -174,14 +179,14 @@ const Footer = () => {
               <div className="flex items-center gap-3">
 
                 <Mail size={16} className="text-typus flex-shrink-0" />
-                <a href="mailto:destek@typushome.com" className={linkClass}>destek@typushome.com</a>
+                <a href={`mailto:${supportEmail}`} className={linkClass}>{supportEmail}</a>
 
               </div>
 
               <div className="flex items-center gap-3">
 
                 <Phone size={16} className="text-typus flex-shrink-0" />
-                <a href="tel:+905511335410" className={linkClass}>+90 551 133 54 10</a>
+                <a href={telHref} className={linkClass}>{phone}</a>
 
               </div>
 

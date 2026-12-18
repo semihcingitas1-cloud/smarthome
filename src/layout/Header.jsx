@@ -285,10 +285,14 @@ const Header = () => {
     if (!n.isRead) dispatch(markNotificationRead(n._id));
 
     // Backend bildirimi gönderirken data.webPath verirse o sayfaya gider
-    if (n.data?.webPath) {
+    // Mobil ekran adı geldiyse web sayfasına çevir
+    const SCREEN_TO_PATH = { Automations: '/user/automations', Automation: '/user/automations', Notifications: '/user/notifications', Devices: '/user/devices', Energy: '/user/energy', Earthquake: '/user/earthquake', PowerOutage: '/user/outages', Scenes: '/user/scenes' };
+    const path = n.data?.webPath || SCREEN_TO_PATH[n.data?.screen];
+
+    if (path) {
 
       setIsNotificationMenuOpen(false);
-      navigate(n.data.webPath);
+      navigate(path);
     }
   };
 

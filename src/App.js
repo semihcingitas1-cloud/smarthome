@@ -42,6 +42,9 @@ import AIVoiceConfig from './pages/User/AIVoiceConfig';
 import UserProfile from './pages/User/UserProfile';
 import SpaceManager from './pages/User/SpaceMenager';
 import Help from './pages/User/Help';
+import Notifications from './pages/User/Notifications';
+import Scenes from './pages/User/Scenes';
+import DeviceDetail from './pages/User/DeviceDetail';
 
 import PaymentPage from './pages/Payment/PaymentPage';
 import PaymentSuccess from './pages/Payment/PaymentSuccess';
@@ -132,11 +135,14 @@ function App() {
 
           <Route exact path='/user/dashboard' element={<Dashboard />} />
           <Route exact path='/user/devices' element={<Devices />} />
+          <Route path='/user/devices/:id' element={<DeviceDetail />} />
           <Route exact path='/user/automations' element={<Automation />} />
           <Route exact path='/user/userprofile' element={<UserProfile />} />
           <Route exact path='/user/controlpanel' element={<ControlPanel />} />
           <Route exact path='/user/spacemanager' element={<SpaceManager />} />
           <Route exact path='/user/aivoiceconfig' element={<AIVoiceConfig />} />
+          <Route exact path='/user/notifications' element={<Notifications />} />
+          <Route exact path='/user/scenes' element={<Scenes />} />
 
           <Route exact path='/help' element={<Help />} />
 

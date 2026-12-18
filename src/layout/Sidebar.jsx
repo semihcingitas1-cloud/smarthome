@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { logoutUser } from '../redux/userSlice';
 
-import { LayoutDashboard, Cpu, Zap, Mic2, User, School, LogOut, Tablet } from "lucide-react";
+import { LayoutDashboard, Cpu, Zap, Mic2, User, School, LogOut, Tablet, Bell, Sparkles } from "lucide-react";
 
 const Sidebar = () => {
 
@@ -18,8 +18,10 @@ const Sidebar = () => {
     { name: 'Kontrol', path: '/user/controlpanel', icon: <Tablet size={25} /> },
     { name: 'Cihazlar', path: '/user/devices', icon: <Cpu size={25} /> },
     { name: 'Otomasyon', path: '/user/automations', icon: <Zap size={25} /> },
+    { name: 'Sahneler', path: '/user/scenes', icon: <Sparkles size={25} /> },
     { name: 'Sesli Komut', path: '/user/aivoiceconfig', icon: <Mic2 size={25} /> },
     { name: 'Mekan Yönetimi', path: '/user/spacemanager', icon: <School size={25} /> },
+    { name: 'Bildirimler', path: '/user/notifications', icon: <Bell size={25} /> },
   ];
 
   const logout = () => {

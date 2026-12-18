@@ -15,7 +15,7 @@ const EditorSidebar = () => {
   const menuItems = [
 
     { name: 'Dashboard', path: '/editor/dashboard', icon: <LayoutDashboard size={25} />, badge: null },
-    { name: 'Mesajlar', path: '/editor/message', icon: <MessageSquare size={25} />, badge: 4 },
+    { name: 'Mesajlar', path: '/editor/message', icon: <MessageSquare size={25} /> },
     { name: 'Ürünler', path: '/editor/products', icon: <ShoppingBag size={25} />, badge: null },
     { name: 'Müşteriler', path: '/editor/customers', icon: <Users size={25} />, badge: null },
     { name: 'Siparişler', path: '/editor/orders', icon: <ShoppingCart size={25} />, badge: 12 },
