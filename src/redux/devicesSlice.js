@@ -182,6 +182,86 @@ export const acknowledgeWaterAlarm = createAsyncThunk(
   }
 );
 
+// ───────────────────────── CİHAZ TİPİ KOMUTLARI (mobil deviceSlice ile aynı) ─────────────────────────
+
+const commandError = (error, fallback) => ({ message: messageOf(error, fallback), code: error.response?.data?.code ?? null, status: error.response?.status ?? null });
+
+// Röle geri sayımı: { serialNumber, action: 'timer', channel, target: 'on'|'off', duration: saniye }
+export const setRelayTimer = createAsyncThunk(
+  'device/setRelayTimer',
+  async ({ serialNumber, channel, target, duration }, { rejectWithValue }) => {
+    try {
+      const { data } = await axios.post(`${DEVICES_URL}/command`, { serialNumber, action: 'timer', channel, target, duration }, authConfig());
+      return { ...data, serialNumber, channel, target, duration };
+    } catch (error) {
+      return rejectWithValue(commandError(error, "Zamanlayıcı gönderilemedi."));
+    }
+  }
+);
+
+export const cancelRelayTimer = createAsyncThunk(
+  'device/cancelRelayTimer',
+  async ({ serialNumber, channel }, { rejectWithValue }) => {
+    try {
+      const { data } = await axios.post(`${DEVICES_URL}/command`, { serialNumber, action: 'timer_cancel', channel }, authConfig());
+      return { ...data, serialNumber, channel };
+    } catch (error) {
+      return rejectWithValue(commandError(error, "Zamanlayıcı iptal edilemedi."));
+    }
+  }
+);
+
+// Vana: { id, command: 'open'|'close', ackLeak? }
+export const valveCommand = createAsyncThunk(
+  'device/valveCommand',
+  async ({ id, ...body }, { rejectWithValue }) => {
+    try {
+      const { data } = await axios.post(`${DEVICES_URL}/${id}/valve`, body, authConfig());
+      return { id, ...data };
+    } catch (error) {
+      return rejectWithValue(commandError(error, "Vana komutu gönderilemedi."));
+    }
+  }
+);
+
+// Perde: { id, command: 'open'|'close'|'stop'|'position', position? }
+export const curtainCommand = createAsyncThunk(
+  'device/curtainCommand',
+  async ({ id, ...body }, { rejectWithValue }) => {
+    try {
+      const { data } = await axios.post(`${DEVICES_URL}/${id}/curtain`, body, authConfig());
+      return { id, ...data };
+    } catch (error) {
+      return rejectWithValue(commandError(error, "Perde komutu gönderilemedi."));
+    }
+  }
+);
+
+// Kombi / termostat: { id, mode?, targetTemp?, ecoTemp?, hysteresis?, tempOffset? }
+export const setThermostat = createAsyncThunk(
+  'device/setThermostat',
+  async ({ id, ...body }, { rejectWithValue }) => {
+    try {
+      const { data } = await axios.post(`${DEVICES_URL}/${id}/thermostat`, body, authConfig());
+      return { id, patch: body, ...data };
+    } catch (error) {
+      return rejectWithValue(commandError(error, "Kombi ayarı gönderilemedi."));
+    }
+  }
+);
+
+export const acknowledgeGasAlarm = createAsyncThunk(
+  'device/acknowledgeGasAlarm',
+  async (deviceId, { rejectWithValue }) => {
+    try {
+      const { data } = await axios.post(`${DEVICES_URL}/${deviceId}/acknowledge-gas`, {}, authConfig());
+      return { deviceId, ...data };
+    } catch (error) {
+      return rejectWithValue(messageOf(error, "Alarm onaylanamadı."));
+    }
+  }
+);
+
 // ───────────────────────── YAZILIM (OTA) ─────────────────────────
 
 export const getLatestFirmware = createAsyncThunk(
@@ -387,6 +467,27 @@ export const deviceSlice = createSlice({
         // Tek kanallı eski cihazlar
         device.data.relayState = relayAction;
       }
+    });
+
+    builder.addCase(setRelayTimer.fulfilled, (state, action) => {
+      const { serialNumber, channel, target, duration, timer } = action.payload;
+      const device = state.devices.find(d => d.serialNumber === serialNumber);
+      const ch = device?.data?.relayChannels?.find(c => sameIndex(c.index, channel ?? 0));
+      if (ch) ch.timer = timer ?? { target, endsAt: new Date(Date.now() + duration * 1000).toISOString() };
+    });
+    builder.addCase(cancelRelayTimer.fulfilled, (state, action) => {
+      const { serialNumber, channel } = action.payload;
+      const device = state.devices.find(d => d.serialNumber === serialNumber);
+      const ch = device?.data?.relayChannels?.find(c => sameIndex(c.index, channel ?? 0));
+      if (ch) ch.timer = null;
+    });
+    builder.addCase(setThermostat.fulfilled, (state, action) => {
+      const device = state.devices.find(d => d._id === action.payload.id);
+      if (device) device.data = { ...device.data, ...action.payload.patch };
+    });
+    builder.addCase(acknowledgeGasAlarm.fulfilled, (state, action) => {
+      const device = state.devices.find(d => d._id === action.payload.deviceId);
+      if (device) device.data = { ...device.data, gas: false, gasSource: null, lastClearedAt: new Date().toISOString() };
     });
 
     builder.addCase(acknowledgeWaterAlarm.pending, (state) => {

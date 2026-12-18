@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 import Sidebar from '../../layout/Sidebar';
 import { getMyDevices, startPairingAction, resetPairingStatus, completePairing, updateDevice, deleteDevice, toggleRelay } from '../../redux/devicesSlice';
 import { profile } from '../../redux/userSlice';
@@ -216,6 +217,10 @@ const Devices = () => {
 
             <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-2xl z-20 py-2">
 
+              <Link to={`/user/devices/${device._id}`} className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-900 transition-colors">
+                <Sliders size={14} /> Ayrıntılar ve ayarlar
+              </Link>
+
               <button className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-900 transition-colors">
                 <RefreshCw size={14} /> Yeniden Başlat
               </button>
@@ -234,7 +239,7 @@ const Devices = () => {
 
       <div className="mb-6">
 
-        <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors line-clamp-1">{device.name}</h3>
+        <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors line-clamp-1"><Link to={`/user/devices/${device._id}`} className="hover:underline">{device.name}</Link></h3>
         <p className="text-sm text-gray-500 dark:text-slate-500 mt-1 font-medium">{getRoomName(device.roomId)} • {device.version}</p>
 
       </div>
@@ -351,7 +356,7 @@ const Devices = () => {
 
         <div className="mb-6">
 
-          <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-purple-500 dark:group-hover:text-purple-400 transition-colors line-clamp-1">{device.name}</h3>
+          <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-purple-500 dark:group-hover:text-purple-400 transition-colors line-clamp-1"><Link to={`/user/devices/${device._id}`} className="hover:underline">{device.name}</Link></h3>
           <p className="text-sm text-gray-500 dark:text-slate-500 mt-1 font-medium">{getRoomName(device.roomId)} • {device.version}</p>
 
         </div>
@@ -496,7 +501,7 @@ const Devices = () => {
 
         <div className="mb-6">
 
-          <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-cyan-500 dark:group-hover:text-cyan-400 transition-colors line-clamp-1">{device.name}</h3>
+          <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-cyan-500 dark:group-hover:text-cyan-400 transition-colors line-clamp-1"><Link to={`/user/devices/${device._id}`} className="hover:underline">{device.name}</Link></h3>
           <p className="text-sm text-gray-500 dark:text-slate-500 mt-1 font-medium">{getRoomName(device.roomId)} • {device.version}</p>
 
         </div>

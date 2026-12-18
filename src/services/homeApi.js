@@ -31,3 +31,14 @@ export const getScenesApi = (homeId) => request('get', `/homes/${homeId}/scenes`
 // ── Onay istekleri ──
 export const getPendingApprovalsApi = async () => (await request('get', APPROVALS_PENDING_PATH)).approvals ?? [];
 export const respondToApprovalApi = (approvalId, response) => request('post', approvalRespondPath(approvalId), { response });
+
+// ── Bildirim tercihleri ──
+export const getNotificationPrefsApi = async () => (await request('get', '/notifications/preferences')).preferences;
+export const updateNotificationPrefsApi = async (body) => (await request('put', '/notifications/preferences', body)).preferences;
+
+// ── Sahneler (mobil services/scenes.js ile aynı uçlar) ──
+export const createSceneApi = (homeId, scene) => request('post', `/homes/${homeId}/scenes`, scene);
+export const updateSceneApi = (homeId, sceneId, scene) => request('put', `/homes/${homeId}/scenes/${sceneId}`, scene);
+export const deleteSceneApi = (homeId, sceneId) => request('delete', `/homes/${homeId}/scenes/${sceneId}`);
+export const runSceneApi = (homeId, sceneId) => request('post', `/homes/${homeId}/scenes/${sceneId}/run`);
+export const undoSceneApi = (homeId, runId) => request('post', `/homes/${homeId}/scene-runs/${runId}/undo`);

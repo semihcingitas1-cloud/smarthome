@@ -37,7 +37,7 @@ const NOTIFY_SEVERITIES = [
   { id: 'warning', label: 'Uyarı', color: '#f59e0b' },
 ];
 
-const SELECT_CLASS = 'w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50';
+const SELECT_CLASS = 'w-full p-3 rounded-xl bg-gray-100 dark:bg-slate-800 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50';
 
 // ───────────────────────── SAAT, GÜNEŞ, TARİFE ─────────────────────────
 
@@ -347,12 +347,12 @@ export const SequenceTriggerEditor = ({ value, onChange, devices }) => {
 
       {steps.map((step, i) => (
 
-        <div key={i} className="border border-slate-700 rounded-xl p-4">
+        <div key={i} className="border border-gray-300 dark:border-slate-700 rounded-xl p-4">
 
           <div className="flex items-center justify-between mb-2">
-            <p className="font-bold text-white text-sm">{i + 1}. adım</p>
+            <p className="font-bold text-gray-900 dark:text-white text-sm">{i + 1}. adım</p>
             {steps.length > 2 && (
-              <button type="button" onClick={() => removeStep(i)} className="p-1.5 text-red-400 hover:bg-red-500/10 rounded-lg"><Trash2 size={14} /></button>
+              <button type="button" onClick={() => removeStep(i)} className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-500/10 rounded-lg"><Trash2 size={14} /></button>
             )}
           </div>
 
@@ -375,7 +375,7 @@ export const SequenceTriggerEditor = ({ value, onChange, devices }) => {
       ))}
 
       {steps.length < 6 && (
-        <button type="button" onClick={addStep} className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-dashed border-sky-500 text-sky-400 text-sm font-bold hover:bg-sky-500/10 transition-all">
+        <button type="button" onClick={addStep} className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-dashed border-sky-500 text-sky-600 dark:text-sky-400 text-sm font-bold hover:bg-sky-500/10 transition-all">
           <Plus size={14} /> Adım ekle
         </button>
       )}
@@ -438,10 +438,10 @@ export const AnomalyTriggerEditor = ({ value, onChange, devices }) => {
             key={m.id}
             type="button"
             onClick={() => changeMode(m.id)}
-            className={`text-left rounded-xl p-3 border transition-all ${mode === m.id ? 'border-red-500 bg-red-500/10' : 'border-slate-700 bg-slate-800/60 hover:border-slate-600'}`}
+            className={`text-left rounded-xl p-3 border transition-all ${mode === m.id ? 'border-red-500 bg-red-500/10' : 'border-gray-300 dark:border-slate-700 bg-gray-100 dark:bg-slate-800/60 hover:border-gray-400 dark:hover:border-slate-600'}`}
           >
-            <p className={`text-sm font-bold ${mode === m.id ? 'text-red-400' : 'text-slate-200'}`}>{m.label}</p>
-            <p className="text-xs text-slate-500 mt-0.5">{m.desc}</p>
+            <p className={`text-sm font-bold ${mode === m.id ? 'text-red-600 dark:text-red-400' : 'text-gray-800 dark:text-slate-200'}`}>{m.label}</p>
+            <p className="text-xs text-gray-500 dark:text-slate-500 mt-0.5">{m.desc}</p>
           </button>
         ))}
       </div>
@@ -504,30 +504,30 @@ export const AnomalyTriggerEditor = ({ value, onChange, devices }) => {
         type="button"
         onClick={loadBaseline}
         disabled={!canPreview || loading}
-        className="mt-4 w-full py-2.5 rounded-xl border border-red-500/60 text-red-400 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-red-500/10 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+        className="mt-4 w-full py-2.5 rounded-xl border border-red-500/60 text-red-600 dark:text-red-400 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-red-500/10 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
       >
         {loading ? <Spinner size={14} /> : <Activity size={14} />} Bu sensörün normalini gör
       </button>
 
       {baseline && (
-        <div className="mt-3 bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+        <div className="mt-3 bg-gray-100/80 dark:bg-slate-950/60 border border-gray-200 dark:border-slate-800 rounded-xl p-4">
 
           {!baseline.ready ? (
-            <p className="text-xs text-amber-400">
+            <p className="text-xs text-amber-600 dark:text-amber-400">
               Henüz yeterli veri yok ({baseline.days} gün{baseline.samples != null ? `, ${baseline.samples} örnek` : ''}). Tetikleyici veri biriktikçe kendiliğinden devreye girer.
             </p>
           ) : baseline.mode === 'VALUE' ? (
             <>
-              <p className="text-xs text-slate-300 mb-2">Normal: {baseline.mean} ± {baseline.std} · son {baseline.days} günde {baseline.samples} ölçüm</p>
+              <p className="text-xs text-gray-700 dark:text-slate-300 mb-2">Normal: {baseline.mean} ± {baseline.std} · son {baseline.days} günde {baseline.samples} ölçüm</p>
               <Bars values={baseline.hourly.map(v => v ?? 0)} labels={['00', '06', '12', '18', '23']} color="#ef4444" />
             </>
           ) : baseline.mode === 'ACTIVITY' ? (
             <>
-              <p className="text-xs text-slate-300 mb-2">Son {baseline.days} günde {baseline.events} olay. Saat başına günde {baseline.rareBelow} altı olan saatler alışılmadık sayılır.</p>
+              <p className="text-xs text-gray-700 dark:text-slate-300 mb-2">Son {baseline.days} günde {baseline.events} olay. Saat başına günde {baseline.rareBelow} altı olan saatler alışılmadık sayılır.</p>
               <Bars values={baseline.rates} labels={['00', '06', '12', '18', '23']} color="#ef4444" />
             </>
           ) : (
-            <p className="text-xs text-slate-300">Genelde en fazla {baseline.usualMinutes} dk açık kalıyor; {baseline.limitMinutes} dakikayı geçerse tetiklenir.</p>
+            <p className="text-xs text-gray-700 dark:text-slate-300">Genelde en fazla {baseline.usualMinutes} dk açık kalıyor; {baseline.limitMinutes} dakikayı geçerse tetiklenir.</p>
           )}
 
         </div>
@@ -732,13 +732,13 @@ export const RelayActionEditor = ({ value, onChange, devices }) => {
 
         return (
 
-          <div key={device._id} className="border border-slate-700 rounded-xl p-4">
+          <div key={device._id} className="border border-gray-300 dark:border-slate-700 rounded-xl p-4">
 
-            <p className="font-bold text-white text-sm mb-2 flex items-center gap-2"><Power size={14} className="text-emerald-400" /> {device.name}</p>
+            <p className="font-bold text-gray-900 dark:text-white text-sm mb-2 flex items-center gap-2"><Power size={14} className="text-emerald-600 dark:text-emerald-400" /> {device.name}</p>
 
             {channels.length === 0 ? renderCommands(device, null) : channels.map(ch => (
               <div key={ch.index} className="flex items-center justify-between gap-2 mt-2">
-                <span className="text-sm text-slate-300 truncate">{ch.label || `Kanal ${ch.index}`}</span>
+                <span className="text-sm text-gray-700 dark:text-slate-300 truncate">{ch.label || `Kanal ${ch.index}`}</span>
                 {renderCommands(device, ch.index)}
               </div>
             ))}
@@ -769,7 +769,7 @@ export const SceneActionEditor = ({ value, onChange, scenes }) => {
         ))}
       </div>
 
-      {missing && <p className="text-xs text-red-400 mt-2">Seçili sahne bulunamadı; silinmiş olabilir. Başka bir sahne seç.</p>}
+      {missing && <p className="text-xs text-red-600 dark:text-red-400 mt-2">Seçili sahne bulunamadı; silinmiş olabilir. Başka bir sahne seç.</p>}
 
       <Hint>Sahne senin yetkinle çalışır. Yetkin olmayan ya da silinmiş cihazlar atlanır, diğerleri çalışır. Sahneyi sonradan düzenlersen otomasyon yeni halini kullanır.</Hint>
 
@@ -802,21 +802,21 @@ export const NotifyActionEditor = ({ value, onChange, templateVars, members }) =
     <div>
 
       <div className="flex justify-between mb-1">
-        <span className="text-xs font-bold text-slate-400">Başlık</span>
-        <span className="text-xs text-slate-500">{n.title.length}/{NOTIFY_LIMITS.title}</span>
+        <span className="text-xs font-bold text-gray-600 dark:text-slate-400">Başlık</span>
+        <span className="text-xs text-gray-500 dark:text-slate-500">{n.title.length}/{NOTIFY_LIMITS.title}</span>
       </div>
       <TextInput value={n.title} onChange={(e) => set({ title: e.target.value.slice(0, NOTIFY_LIMITS.title) })} placeholder="Örn: Su kaçağı!" />
 
       <div className="flex justify-between mb-1 mt-4">
-        <span className="text-xs font-bold text-slate-400">Mesaj (opsiyonel)</span>
-        <span className="text-xs text-slate-500">{n.body.length}/{NOTIFY_LIMITS.body}</span>
+        <span className="text-xs font-bold text-gray-600 dark:text-slate-400">Mesaj (opsiyonel)</span>
+        <span className="text-xs text-gray-500 dark:text-slate-500">{n.body.length}/{NOTIFY_LIMITS.body}</span>
       </div>
       <TextInput multiline value={n.body} onChange={(e) => set({ body: e.target.value.slice(0, NOTIFY_LIMITS.body) })} placeholder="Örn: {{device.name}} su algıladı." />
 
       {templateVars.length > 0 && (
         <div className="flex flex-wrap gap-2 mt-2">
           {templateVars.map(v => (
-            <button key={v.key} type="button" onClick={() => insertVar(v.key)} className="px-3 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-xs font-semibold text-purple-300 hover:bg-purple-500/20 transition-all">
+            <button key={v.key} type="button" onClick={() => insertVar(v.key)} className="px-3 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-xs font-semibold text-purple-700 dark:text-purple-300 hover:bg-purple-500/20 transition-all">
               + {v.label}
             </button>
           ))}
@@ -894,7 +894,7 @@ export const ApprovalActionEditor = ({ value, onChange, members }) => {
 
 export const ActionOptions = ({ value, onChange }) => (
 
-  <div className="mt-5 pt-4 border-t border-slate-700 space-y-1">
+  <div className="mt-5 pt-4 border-t border-gray-300 dark:border-slate-700 space-y-1">
     <ToggleRow label="Bu aksiyon etkin" value={value.enabled !== false} onChange={(v) => onChange({ ...value, enabled: v })} />
     <ToggleRow label="Hata olursa sonrakilere devam et" value={!!value.continueOnError} onChange={(v) => onChange({ ...value, continueOnError: v })} />
   </div>
@@ -988,10 +988,10 @@ export const SimulationPanel = ({ buildDraft, triggerItems, devices, enabled }) 
 
     <div className="bg-purple-500/5 border border-purple-500/20 rounded-2xl p-5">
 
-      <p className="flex items-center gap-2 font-bold text-white"><FlaskConical size={16} className="text-purple-400" /> Prova</p>
-      <p className="text-xs text-slate-400 mt-1 mb-4">Kuralı kaydetmeden önce evinin geçmiş verileriyle dene. Hiçbir cihaz çalıştırılmaz.</p>
+      <p className="flex items-center gap-2 font-bold text-gray-900 dark:text-white"><FlaskConical size={16} className="text-purple-600 dark:text-purple-400" /> Prova</p>
+      <p className="text-xs text-gray-600 dark:text-slate-400 mt-1 mb-4">Kuralı kaydetmeden önce evinin geçmiş verileriyle dene. Hiçbir cihaz çalıştırılmaz.</p>
 
-      {!enabled && <p className="text-xs text-red-400 mb-3">Prova için önce eksik bilgileri tamamla.</p>}
+      {!enabled && <p className="text-xs text-red-600 dark:text-red-400 mb-3">Prova için önce eksik bilgileri tamamla.</p>}
 
       <div className="flex flex-wrap gap-2 items-center">
 
@@ -1005,55 +1005,55 @@ export const SimulationPanel = ({ buildDraft, triggerItems, devices, enabled }) 
 
       </div>
 
-      {simError && <p className="text-xs text-red-400 mt-2">{simError}</p>}
+      {simError && <p className="text-xs text-red-600 dark:text-red-400 mt-2">{simError}</p>}
 
       {sim && (
 
         <div className="mt-5">
 
-          <p className="text-3xl font-black text-white">{sim.runs} kez</p>
-          <p className="text-sm text-slate-400">çalışırdı · günde ortalama {sim.perDayAvg}{sim.nightRuns ? ` · ${sim.nightRuns} tanesi gece (00–06)` : ''}</p>
+          <p className="text-3xl font-black text-gray-900 dark:text-white">{sim.runs} kez</p>
+          <p className="text-sm text-gray-600 dark:text-slate-400">çalışırdı · günde ortalama {sim.perDayAvg}{sim.nightRuns ? ` · ${sim.nightRuns} tanesi gece (00–06)` : ''}</p>
 
           {sim.skipped > 0 && (
-            <p className="text-xs text-slate-400 mt-2">
+            <p className="text-xs text-gray-600 dark:text-slate-400 mt-2">
               {sim.skipped} tetiklenme atlanırdı: {Object.entries(sim.skipReasons).map(([k, v]) => `${v} ${SIM_SKIP_LABELS[k] ?? k}`).join(', ')}
             </p>
           )}
 
-          {sim.perDayAvg > 20 && <p className="text-xs text-amber-400 mt-2">Çok sık çalışıyor. Bekleme süresi ya da histerezis eklemeyi düşün.</p>}
+          {sim.perDayAvg > 20 && <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">Çok sık çalışıyor. Bekleme süresi ya da histerezis eklemeyi düşün.</p>}
 
           {sim.runs === 0 && !sim.warnings.some(w => w.code === 'NO_HISTORY') && (
-            <p className="text-xs text-amber-400 mt-2">Bu dönemde hiç çalışmazdı. Eşikleri ve koşulları kontrol et.</p>
+            <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">Bu dönemde hiç çalışmazdı. Eşikleri ve koşulları kontrol et.</p>
           )}
 
           <div className="grid md:grid-cols-2 gap-6 mt-4">
             <div>
-              <p className="text-xs font-bold text-slate-500 mb-2">Saatlere göre</p>
+              <p className="text-xs font-bold text-gray-500 dark:text-slate-500 mb-2">Saatlere göre</p>
               <Bars values={sim.byHour} labels={['00', '06', '12', '18', '23']} color="#8b5cf6" />
             </div>
             <div>
-              <p className="text-xs font-bold text-slate-500 mb-2">Günlere göre</p>
+              <p className="text-xs font-bold text-gray-500 dark:text-slate-500 mb-2">Günlere göre</p>
               <Bars values={sim.byDay.map(d => d.runs)} labels={dayLabels} color="#8b5cf6" />
             </div>
           </div>
 
-          {sim.warnings.map((w, i) => <p key={i} className="text-xs text-amber-400 mt-2">• {warningText(w, devices)}</p>)}
+          {sim.warnings.map((w, i) => <p key={i} className="text-xs text-amber-600 dark:text-amber-400 mt-2">• {warningText(w, devices)}</p>)}
 
           {sim.samples.length > 0 && (
             <>
-              <button type="button" onClick={() => setShowSamples(s => !s)} className="mt-3 text-xs font-bold text-purple-400 hover:text-purple-300">
+              <button type="button" onClick={() => setShowSamples(s => !s)} className="mt-3 text-xs font-bold text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300">
                 {showSamples ? 'Olayları gizle' : `Son ${sim.samples.length} olayı göster`}
               </button>
 
               {showSamples && (
                 <div className="mt-2 max-h-64 overflow-y-auto pr-1">
                   {sim.samples.map((s, i) => (
-                    <div key={i} className="py-1.5 border-b border-slate-800">
+                    <div key={i} className="py-1.5 border-b border-gray-200 dark:border-slate-800">
                       <p className="text-xs font-semibold" style={{ color: s.status === 'RUN' ? '#10b981' : '#94a3b8' }}>
                         {formatStamp(s.at)} · {s.status === 'RUN' ? 'Çalışırdı' : `Atlanırdı (${SIM_SKIP_LABELS[s.skipReason] ?? s.skipReason})`}
                         {s.value !== undefined ? ` · değer: ${s.value}` : ''}
                       </p>
-                      {s.trace?.filter(t => !t.result).map((t, j) => <p key={j} className="text-[11px] text-slate-500">{traceLine(t)}</p>)}
+                      {s.trace?.filter(t => !t.result).map((t, j) => <p key={j} className="text-[11px] text-gray-500 dark:text-slate-500">{traceLine(t)}</p>)}
                     </div>
                   ))}
                 </div>
@@ -1061,7 +1061,7 @@ export const SimulationPanel = ({ buildDraft, triggerItems, devices, enabled }) 
             </>
           )}
 
-          <p className="text-[11px] text-slate-500 mt-3">Aksiyonların süresi ve çalışma modu provada hesaba katılmaz.</p>
+          <p className="text-[11px] text-gray-500 dark:text-slate-500 mt-3">Aksiyonların süresi ve çalışma modu provada hesaba katılmaz.</p>
 
         </div>
       )}
@@ -1069,8 +1069,8 @@ export const SimulationPanel = ({ buildDraft, triggerItems, devices, enabled }) 
       {/* Şimdi test et */}
       <div className="mt-6 pt-5 border-t border-purple-500/20">
 
-        <p className="font-bold text-white">Şimdi test et</p>
-        <p className="text-xs text-slate-400 mt-1 mb-3">Evin şu anki durumuyla koşulları ve yetkileri kontrol eder. Aksiyonlar çalışmaz.</p>
+        <p className="font-bold text-gray-900 dark:text-white">Şimdi test et</p>
+        <p className="text-xs text-gray-600 dark:text-slate-400 mt-1 mb-3">Evin şu anki durumuyla koşulları ve yetkileri kontrol eder. Aksiyonlar çalışmaz.</p>
 
         {triggerItems.length > 1 && (
           <div className="flex flex-wrap gap-2 mb-3">
@@ -1082,35 +1082,35 @@ export const SimulationPanel = ({ buildDraft, triggerItems, devices, enabled }) 
 
         {selected?.source === 'DEVICE' && (
           <div className="mb-3 max-w-md" key={idx}>
-            <p className="text-xs font-bold text-slate-400 mb-1.5">Test değeri ({fieldName(selected.property)}) · boş bırakırsan şu anki değer kullanılır</p>
+            <p className="text-xs font-bold text-gray-600 dark:text-slate-400 mb-1.5">Test değeri ({fieldName(selected.property)}) · boş bırakırsan şu anki değer kullanılır</p>
             <ValueInput value={undefined} onChange={setTestValue} placeholder="Örn: 30" />
           </div>
         )}
 
-        <button type="button" onClick={runTest} disabled={!enabled || testLoading} className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-purple-500 text-purple-300 text-sm font-bold hover:bg-purple-500/10 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
+        <button type="button" onClick={runTest} disabled={!enabled || testLoading} className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-purple-500 text-purple-700 dark:text-purple-300 text-sm font-bold hover:bg-purple-500/10 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
           {testLoading ? <Spinner size={14} /> : <FlaskConical size={14} />} Şimdi test et
         </button>
 
-        {testError && <p className="text-xs text-red-400 mt-2">{testError}</p>}
+        {testError && <p className="text-xs text-red-600 dark:text-red-400 mt-2">{testError}</p>}
 
         {test && (
 
           <div className="mt-4 space-y-1">
 
-            <p className={`text-base font-black ${test.wouldRun ? 'text-emerald-400' : 'text-red-400'}`}>
+            <p className={`text-base font-black ${test.wouldRun ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
               {test.wouldRun ? 'Şu an tetiklense çalışırdı' : 'Şu an tetiklense çalışmazdı'}
             </p>
 
             {test.trigger && (
-              <p className="text-xs text-slate-400">{test.trigger.matches ? '✓' : '✗'} Tetikleyici · değer: {String(test.trigger.actual ?? 'veri yok')}</p>
+              <p className="text-xs text-gray-600 dark:text-slate-400">{test.trigger.matches ? '✓' : '✗'} Tetikleyici · değer: {String(test.trigger.actual ?? 'veri yok')}</p>
             )}
 
-            {test.trace.map((t, i) => <p key={i} className="text-xs text-slate-400">{traceLine(t)}</p>)}
+            {test.trace.map((t, i) => <p key={i} className="text-xs text-gray-600 dark:text-slate-400">{traceLine(t)}</p>)}
 
-            {test.actions.length > 0 && <p className="text-xs font-bold text-slate-500 pt-2">Aksiyonlar</p>}
+            {test.actions.length > 0 && <p className="text-xs font-bold text-gray-500 dark:text-slate-500 pt-2">Aksiyonlar</p>}
 
             {test.actions.map((a, i) => (
-              <p key={i} className={`text-xs ${a.allowed === false ? 'text-red-400' : a.enabled === false ? 'text-slate-500' : 'text-slate-300'}`}>
+              <p key={i} className={`text-xs ${a.allowed === false ? 'text-red-600 dark:text-red-400' : a.enabled === false ? 'text-gray-500 dark:text-slate-500' : 'text-gray-700 dark:text-slate-300'}`}>
                 {a.allowed === false ? '✗' : '✓'} {actionPreviewText(a)}
                 {a.allowed === false ? ` — yetki yok${a.reason ? ` (${a.reason})` : ''}` : ''}
                 {a.enabled === false ? ' (devre dışı)' : ''}

@@ -1,53 +1,55 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import io from "socket.io-client";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import toast from "react-hot-toast";
+
+import AdminSidebar from "../../layout/AdminSidebar";
+import { getSupportConversationsApi, getSupportConversationApi, replySupportApi, deleteSupportConversationApi, apiMessage } from "../../services/adminApi";
 
 import { Search, X, Trash2, ShieldCheck, MessageCircle, Send, Zap, CheckCheck, Check, User, ArrowLeft, Filter, Circle } from "lucide-react";
 
-const SOCKET_URL = "https://backend-d72l.onrender.com";
+// Sunucu: routes/adminPanel.js → /admin/support/*  (kullanıcılar Yardım sayfasından yazar)
+const LIST_POLL_MS = 8000;
+const CHAT_POLL_MS = 4000;
 
-const SOCKET_ENABLED = false;
+const formatTime = (iso) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === yesterday.toDateString()) return "Dün";
+  return d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+};
 
-const MessagesAdminNew = () => {
+const toView = (m) => ({ id: m._id, from: m.from, text: m.text, time: formatTime(m.createdAt), isSeen: !!m.seen });
 
-  const socketRef = useRef(null);
+const MessagesAdminNew = ({ Sidebar = AdminSidebar }) => {
 
-  const [customers, setCustomers] = useState([
-
-    { id: "u1", name: "Ahmet Yılmaz", email: "ahmet@mail.com" },
-    { id: "u2", name: "Zeynep Kaya", email: "zeynep@mail.com" },
-    { id: "u3", name: "Mehmet Demir", email: "mehmet@mail.com" },
-  ]);
-
-  const [conversations, setConversations] = useState({
-
-    u1: [
-
-      { id: "m1", from: "user", text: "Merhaba, üyelik planları hakkında bilgi alabilir miyim?", time: "10:12", isSeen: true },
-      { id: "m2", from: "admin", text: "Tabii, hangi planla ilgileniyorsunuz?", time: "10:13", isSeen: true },
-    ],
-    u2: [{ id: "m3", from: "user", text: "Ödeme yaptıktan sonra faturayı nereden indirebilirim?", time: "09:40", isSeen: false }],
-    u3: [{ id: "m4", from: "user", text: "Cihaz eklerken hata alıyorum, yardımcı olur musunuz?", time: "Dün", isSeen: false }],
-  });
+  const [rows, setRows] = useState([]); // sunucudaki sohbet özetleri
+  const [conversations, setConversations] = useState({}); // userId -> mesajlar
+  const [listError, setListError] = useState(null);
 
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
-  const selectedCustomer = useMemo(() => customers.find((c) => c.id === selectedCustomerId) || null, [customers, selectedCustomerId]);
 
   const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
   const [query, setQuery] = useState("");
   const [filterTab, setFilterTab] = useState("all");
 
-  const [onlineSet, setOnlineSet] = useState(() => new Set(["u1"]));
-  const [typingMap, setTypingMap] = useState({});
-  const [unreadMap, setUnreadMap] = useState({ u2: 1, u3: 1 });
-
+  const typingMap = {};
   const bottomRef = useRef(null);
+
+  const customers = useMemo(() => rows.map((r) => ({ id: String(r.userId), name: r.name, email: r.email })), [rows]);
+  const selectedCustomer = useMemo(() => customers.find((c) => c.id === selectedCustomerId) || null, [customers, selectedCustomerId]);
+  const unreadMap = useMemo(() => Object.fromEntries(rows.map((r) => [String(r.userId), String(r.userId) === selectedCustomerId ? 0 : r.unread])), [rows, selectedCustomerId]);
+  const onlineSet = useMemo(() => new Set(rows.filter((r) => r.online).map((r) => String(r.userId))), [rows]);
 
   const quickReplies = [
 
     "Merhaba, nasıl yardımcı olabilirim?",
     "İşleminizi kontrol ediyorum, 1 dakika lütfen.",
     "Sorununuz çözüldü mü? Ek bir isteğiniz var mı?",
-    "Faturanızı Hesap > Faturalar bölümünden indirebilirsiniz.",
+    "Faturanızı Hesap > Siparişlerim bölümünden indirebilirsiniz.",
   ];
 
   const totalUnread = useMemo(() => Object.values(unreadMap).reduce((a, b) => a + b, 0), [unreadMap]);
@@ -61,17 +63,16 @@ const MessagesAdminNew = () => {
   const lastByCustomer = useMemo(() => {
 
     const map = {};
-    customers.forEach((c) => {
-      const conv = conversations[c.id] || [];
-      const last = conv[conv.length - 1];
-      map[c.id] = {
-        text: last?.text || "",
-        time: last?.time || "",
-        from: last?.from || "user",
-      };
+    rows.forEach((r) => {
+      const id = String(r.userId);
+      const conv = conversations[id];
+      const last = conv?.[conv.length - 1];
+      map[id] = last
+        ? { text: last.text, time: last.time, from: last.from }
+        : { text: r.lastText || "", time: formatTime(r.lastAt), from: r.lastFrom || "user" };
     });
     return map;
-  }, [customers, conversations]);
+  }, [rows, conversations]);
 
   const filteredCustomers = useMemo(() => {
 
@@ -85,173 +86,98 @@ const MessagesAdminNew = () => {
     });
   }, [customers, query, filterTab, unreadMap, onlineSet]);
 
+  // ── Sunucudan yükleme ──
+
+  const loadList = useCallback(async () => {
+    try {
+      setRows(await getSupportConversationsApi());
+      setListError(null);
+    } catch (e) {
+      setListError(e?.response?.status === 404 ? "Sunucuda destek mesajı adresleri yok: güncel sunucu dosyalarını yükle." : apiMessage(e, "Sohbetler alınamadı."));
+    }
+  }, []);
+
+  const loadConversation = useCallback(async (userId) => {
+    try {
+      const data = await getSupportConversationApi(userId);
+      setConversations((prev) => ({ ...prev, [userId]: (data.messages ?? []).map(toView) }));
+    } catch (e) {
+      toast.error(apiMessage(e, "Mesajlar alınamadı."));
+    }
+  }, []);
+
+  useEffect(() => {
+    loadList();
+    const t = setInterval(loadList, LIST_POLL_MS);
+    return () => clearInterval(t);
+  }, [loadList]);
+
+  useEffect(() => {
+    if (!selectedCustomerId) return undefined;
+    const t = setInterval(() => loadConversation(selectedCustomerId), CHAT_POLL_MS);
+    return () => clearInterval(t);
+  }, [selectedCustomerId, loadConversation]);
+
   useEffect(() => {
 
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [selectedCustomerId, selectedConversation.length]);
 
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+
   const openConversation = (customerId) => {
 
     setSelectedCustomerId(customerId);
-    setUnreadMap((prev) => ({ ...prev, [customerId]: 0 }));
-    setConversations((prev) => {
-
-      const next = { ...prev };
-      const conv = next[customerId] || [];
-      next[customerId] = conv.map((m) => (m.from === "user" ? { ...m, isSeen: true } : m));
-      return next;
-    });
-
-    if (SOCKET_ENABLED && socketRef.current) {
-
-      socketRef.current.emit("mark_as_seen", { senderId: customerId, receiverId: "admin" });
-    }
+    loadConversation(customerId);
+    // Liste rozetini hemen sıfırla; sunucu açınca okundu işaretler
+    setRows((prev) => prev.map((r) => (String(r.userId) === customerId ? { ...r, unread: 0 } : r)));
   };
 
-  const handleSend = (textOverride) => {
+  const handleSend = async (textOverride) => {
 
     const text = (typeof textOverride === "string" ? textOverride : message).trim();
-    if (!selectedCustomerId || !text) return;
+    if (!selectedCustomerId || !text || sending) return;
 
-    const newMsg = {
-
-      id: `m_${Date.now()}`,
-      from: "admin",
-      text,
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      isSeen: false,
-    };
-
-    setConversations((prev) => ({ ...prev, [selectedCustomerId]: [...(prev[selectedCustomerId] || []), newMsg], }));
-    setMessage("");
-
-    if (SOCKET_ENABLED && socketRef.current) {
-
-      socketRef.current.emit("send_message", {
-
-        senderId: "admin",
-        receiverId: selectedCustomerId,
-        senderName: "Admin",
-        message: text,
-        time: newMsg.time,
-        isSeen: false,
-      });
-      socketRef.current.emit("typing", { receiverId: selectedCustomerId, senderId: "admin", isTyping: false });
+    setSending(true);
+    try {
+      const saved = await replySupportApi(selectedCustomerId, text);
+      setConversations((prev) => ({ ...prev, [selectedCustomerId]: [...(prev[selectedCustomerId] || []), toView(saved)] }));
+      setMessage("");
+      loadList();
+    } catch (e) {
+      toast.error(apiMessage(e, "Mesaj gönderilemedi."));
+    } finally {
+      setSending(false);
     }
   };
 
-  const deleteConversation = (customerId) => {
+  const deleteConversation = async (customerId) => {
 
     if (!customerId) return;
-    if (!window.confirm("Bu sohbet silinsin mi?")) return;
+    if (!window.confirm("Bu sohbet kalıcı olarak silinsin mi?")) return;
 
-    setConversations((prev) => {
-
-      const next = { ...prev };
-      delete next[customerId];
-      return next;
-    });
-
-    setUnreadMap((prev) => {
-      const next = { ...prev };
-      delete next[customerId];
-      return next;
-    });
-
-    setCustomers((prev) => prev.filter((c) => c.id !== customerId));
-    if (selectedCustomerId === customerId) setSelectedCustomerId(null);
-
-    if (SOCKET_ENABLED && socketRef.current) {
-      socketRef.current.emit("delete_chat", { adminId: "admin", userId: customerId });
+    try {
+      await deleteSupportConversationApi(customerId);
+      setConversations((prev) => { const next = { ...prev }; delete next[customerId]; return next; });
+      setRows((prev) => prev.filter((r) => String(r.userId) !== customerId));
+      if (selectedCustomerId === customerId) setSelectedCustomerId(null);
+      toast.success("Sohbet silindi");
+    } catch (e) {
+      toast.error(apiMessage(e, "Sohbet silinemedi."));
     }
   };
 
-  const onTyping = (val) => {
-    setMessage(val);
-
-    if (SOCKET_ENABLED && socketRef.current && selectedCustomerId) {
-      socketRef.current.emit("typing", {
-        receiverId: selectedCustomerId,
-        senderId: "admin",
-        isTyping: val.length > 0,
-      });
-    }
-  };
-
-  // --- Socket integration (opsiyonel) ---
-  useEffect(() => {
-    if (!SOCKET_ENABLED) return;
-
-    const s = io(SOCKET_URL);
-    socketRef.current = s;
-
-    s.emit("join_chat", "admin");
-    s.emit("get_unread_counts");
-    s.emit("get_old_messages", { userId: "admin" });
-
-    s.on("old_messages", (data) => {
-      // Bu kısım backend formatına göre uyarlanmalı (senin önceki kodunla benzer).
-      // Burada sadece örnek bıraktım.
-      // setCustomers(...)
-      // setConversations(...)
-    });
-
-    s.on("unread_counts_data", (data) => {
-      const counts = {};
-      data.forEach((x) => (counts[x._id] = x.count));
-      setUnreadMap(counts);
-    });
-
-    s.on("receive_message", (data) => {
-      const partnerId = data.senderId === "admin" ? data.receiverId : data.senderId;
-      const partnerName = data.senderName || "Müşteri";
-
-      // ensure customer exists
-      setCustomers((prev) => (prev.some((c) => c.id === partnerId) ? prev : [{ id: partnerId, name: partnerName, email: "" }, ...prev]));
-
-      // append message
-      const msg = {
-        id: `m_${Date.now()}`,
-        from: data.senderId === "admin" ? "admin" : "user",
-        text: data.message,
-        time: data.time,
-        isSeen: !!data.isSeen,
-      };
-
-      setConversations((prev) => ({
-        ...prev,
-        [partnerId]: [...(prev[partnerId] || []), msg],
-      }));
-
-      // unread logic
-      if (partnerId !== selectedCustomerId && data.senderId !== "admin") {
-        setUnreadMap((prev) => ({ ...prev, [partnerId]: (prev[partnerId] || 0) + 1 }));
-      }
-    });
-
-    s.on("user_typing", ({ senderId, isTyping }) => {
-      setTypingMap((prev) => ({ ...prev, [senderId]: isTyping }));
-    });
-
-    s.on("user_status_changed", ({ userId, status }) => {
-      setOnlineSet((prev) => {
-        const next = new Set(prev);
-        status === "online" ? next.add(userId) : next.delete(userId);
-        return next;
-      });
-    });
-
-    return () => {
-      s.disconnect();
-      socketRef.current = null;
-    };
-  }, [selectedCustomerId]);
+  const onTyping = (val) => setMessage(val);
 
   return (
 
-    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-white transition-colors duration-300">
+    <div className="flex min-h-screen bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-white transition-colors duration-300">
 
-      <div className="max-w-[1400px] mx-auto px-4 py-6">
+      <Sidebar />
+
+      <div className="flex-1 min-w-0 max-w-[1400px] mx-auto px-4 py-6 pb-28 lg:pb-6">
+
+        {listError && <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-500/10 text-sm text-red-700 dark:text-red-300">{listError}</div>}
 
         <div className="mb-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
 

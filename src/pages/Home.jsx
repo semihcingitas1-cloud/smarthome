@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import useSiteSettings from '../services/useSiteSettings';
+
 import { ShieldCheck, Zap, Smartphone, Cpu, ArrowRight, ArrowDown, CheckCircle, Layers, MousePointerClick, Code2, Wifi, Lock, Thermometer, Lightbulb, Camera, Bell,TrendingUp, Users, Award, Star, Play, X } from 'lucide-react';
 
 // Telefon ölçüleri: çerçeve 3px + 2px kenarlık → ekran genişliği 280 - 10 = 270
@@ -12,6 +14,8 @@ const DEMO_VIDEO_URL = 'https://www.youtube.com/embed/pRTeSIznQ1E?autoplay=1&rel
 const Home = () => {
 
   const navigate = useNavigate();
+  const site = useSiteSettings();
+  const hero = site.hero ?? null;
 
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
@@ -46,13 +50,18 @@ const Home = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [isVideoModalOpen]);
 
-  const stats = [
+  const defaultStats = [
 
     { number: "50K+", label: "Aktif Kullanıcı", icon: <Users size={20} /> },
     { number: "99.9%", label: "Uptime Garantisi", icon: <Award size={20} /> },
     { number: "50K+", label: "Bağlı Cihaz", icon: <Wifi size={20} /> },
     { number: "4.9/5", label: "Müşteri Memnuniyeti", icon: <Star size={20} /> }
   ];
+
+  // Admin panelinden girilen sayılar (ikonlar sırayla korunur)
+  const stats = Array.isArray(hero?.stats) && hero.stats.length
+    ? hero.stats.map((st, i) => ({ number: st.number, label: st.label, icon: defaultStats[i % defaultStats.length].icon }))
+    : defaultStats;
 
   const devices = [
 
@@ -85,7 +94,7 @@ const Home = () => {
     }
   ];
 
-  const testimonials = [
+  const defaultTestimonials = [
     {
       name: "Ahmet Yılmaz",
       role: "Yazılım Geliştirici",
@@ -108,6 +117,8 @@ const Home = () => {
       avatar: "https://i.pravatar.cc/150?img=33"
     }
   ];
+
+  const testimonials = Array.isArray(site.testimonials) && site.testimonials.length ? site.testimonials : defaultTestimonials;
 
   const pricingPlans = [
     {
@@ -194,15 +205,25 @@ const Home = () => {
 
           <div className="flex-1 text-center lg:text-left space-y-6">
 
-            <div className="inline-flex items-center gap-2 bg-blue-600/10 text-blue-400 px-4 py-1.5 rounded-full text-sm font-bold border border-blue-500/20 hover:border-blue-500/40 transition-all cursor-pointer"><Zap size={16} className="animate-pulse" /> Geleceğin Teknolojisi Bugün Burada</div>
+            <div className="inline-flex items-center gap-2 bg-blue-600/10 text-blue-400 px-4 py-1.5 rounded-full text-sm font-bold border border-blue-500/20 hover:border-blue-500/40 transition-all cursor-pointer"><Zap size={16} className="animate-pulse" /> {hero?.badge || 'Geleceğin Teknolojisi Bugün Burada'}</div>
 
             <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold leading-tight text-slate-900 dark:text-white">
-              Evinizi{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 animate-gradient">Akıllı Bir Merkeze</span>{' '}
-              Dönüştürün
+              {hero?.title ? (() => {
+                // Başlıktaki vurgulu kısım renkli gösterilir
+                const hl = hero.highlightText && hero.title.includes(hero.highlightText) ? hero.highlightText : null;
+                if (!hl) return hero.title;
+                const [before, after] = [hero.title.slice(0, hero.title.indexOf(hl)), hero.title.slice(hero.title.indexOf(hl) + hl.length)];
+                return <>{before}<span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 animate-gradient">{hl}</span>{after}</>;
+              })() : (
+                <>
+                  Evinizi{' '}
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 animate-gradient">Akıllı Bir Merkeze</span>{' '}
+                  Dönüştürün
+                </>
+              )}
             </h1>
 
-            <p className="text-slate-500 dark:text-slate-400 text-lg md:text-xl max-w-2xl mx-auto lg:mx-0">ESP32-S3 mimarisi üzerine kurulu, düşük gecikmeli ve uçtan uca şifreli ev otomasyon sistemi ile kontrol tamamen sizde.</p>
+            <p className="text-slate-500 dark:text-slate-400 text-lg md:text-xl max-w-2xl mx-auto lg:mx-0">{hero?.description || 'ESP32-S3 mimarisi üzerine kurulu, düşük gecikmeli ve uçtan uca şifreli ev otomasyon sistemi ile kontrol tamamen sizde.'}</p>
 
             <div className="flex items-center gap-6 text-sm justify-center lg:justify-start flex-wrap">
 
@@ -232,7 +253,7 @@ const Home = () => {
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
 
               <Link to="/auth" className="group w-full sm:w-auto bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-900/50 hover:shadow-blue-900/80 hover:scale-105">
-                Hemen Başlayın
+                {hero?.primaryButtonText || 'Hemen Başlayın'}
                 <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
               </Link>
 
@@ -248,7 +269,7 @@ const Home = () => {
 
               <button onClick={() => setIsVideoModalOpen(true)} className="group w-full sm:w-auto bg-slate-100 dark:bg-slate-800/50 hover:bg-slate-200 dark:hover:bg-slate-700/50 text-slate-800 dark:text-white px-8 py-4 rounded-2xl font-bold transition-all border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 flex items-center justify-center gap-2">
                 <Play size={18} className="group-hover:scale-110 transition-transform" />
-                Demoyu İzle
+                {hero?.secondaryButtonText || 'Demoyu İzle'}
               </button>
 
             </div>

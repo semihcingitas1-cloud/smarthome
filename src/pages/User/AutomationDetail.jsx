@@ -84,20 +84,20 @@ const RunRow = ({ run, actionTitles, expanded, onToggle }) => {
 
   return (
 
-    <div className="border-b border-slate-800 last:border-b-0">
+    <div className="border-b border-gray-200 dark:border-slate-800 last:border-b-0">
 
-      <button type="button" onClick={canExpand ? onToggle : undefined} className={`w-full flex items-center gap-3 px-4 py-3 text-left ${canExpand ? 'hover:bg-slate-800/40' : 'cursor-default'}`}>
+      <button type="button" onClick={canExpand ? onToggle : undefined} className={`w-full flex items-center gap-3 px-4 py-3 text-left ${canExpand ? 'hover:bg-gray-50 dark:hover:bg-slate-800/40' : 'cursor-default'}`}>
 
         <IconBox icon={Icon} color={meta.color} size="w-8 h-8" iconSize={15} />
 
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-white truncate">
+          <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
             {formatLastRun(run.startedAt)} · {SOURCE_LABELS[run.triggerSource] ?? run.triggerSource ?? '—'}
           </p>
           <p className="text-xs mt-0.5 truncate" style={{ color: meta.color }}>{runSummary(run)}</p>
         </div>
 
-        {canExpand && <ChevronDown size={16} className={`text-slate-500 transition-transform ${expanded ? 'rotate-180' : ''}`} />}
+        {canExpand && <ChevronDown size={16} className={`text-gray-500 dark:text-slate-500 transition-transform ${expanded ? 'rotate-180' : ''}`} />}
 
       </button>
 
@@ -107,15 +107,15 @@ const RunRow = ({ run, actionTitles, expanded, onToggle }) => {
 
           {skipped ? details.map((t, i) => (
 
-            <p key={i} className="text-xs text-slate-400">{traceLine(t)}</p>
+            <p key={i} className="text-xs text-gray-600 dark:text-slate-400">{traceLine(t)}</p>
 
           )) : details.map((s, i) => (
 
             <div key={i} className="flex items-start gap-2">
               <span className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style={{ backgroundColor: STEP_STATUS_COLORS[s.status] ?? '#64748b' }} />
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-200 truncate">{actionTitles.get(s.path) ?? s.kind}</p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs font-semibold text-gray-800 dark:text-slate-200 truncate">{actionTitles.get(s.path) ?? s.kind}</p>
+                <p className="text-[11px] text-gray-500 dark:text-slate-500">
                   {[STEP_STATUS_LABELS[s.status] ?? s.status ?? 'Çalışıyor', s.error ? friendlyError(s.error) : null, formatMs(durationOf(s.startedAt, s.finishedAt))].filter(Boolean).join(' · ')}
                 </p>
               </div>
@@ -149,18 +149,18 @@ const RunHistory = ({ automationId, actionTitles }) => {
     <div>
 
       <SectionLabel right={(
-        <button type="button" onClick={() => load()} disabled={loading} className="p-1 text-slate-500 hover:text-white transition-all">
+        <button type="button" onClick={() => load()} disabled={loading} className="p-1 text-gray-500 dark:text-slate-500 hover:text-gray-900 dark:hover:text-white transition-all">
           {loading ? <Spinner size={14} /> : <RefreshCw size={14} />}
         </button>
       )}>
         Son çalışmalar
       </SectionLabel>
 
-      <div className="bg-slate-800/40 border border-slate-800 rounded-2xl overflow-hidden">
+      <div className="bg-gray-50 dark:bg-slate-800/40 border border-gray-200 dark:border-slate-800 rounded-2xl overflow-hidden">
 
         {loading && !items.length ? (
 
-          <div className="py-6 flex justify-center text-slate-500"><Spinner /></div>
+          <div className="py-6 flex justify-center text-gray-500 dark:text-slate-500"><Spinner /></div>
 
         ) : entry?.error && !items.length ? (
 
@@ -182,7 +182,7 @@ const RunHistory = ({ automationId, actionTitles }) => {
         ))}
 
         {entry?.hasMore && items.length > 0 && (
-          <button type="button" onClick={() => load(items[items.length - 1].startedAt)} disabled={loading} className="w-full py-3 text-sm font-bold text-blue-400 hover:bg-slate-800/40 border-t border-slate-800 transition-all">
+          <button type="button" onClick={() => load(items[items.length - 1].startedAt)} disabled={loading} className="w-full py-3 text-sm font-bold text-blue-600 dark:text-blue-400 hover:bg-gray-50 dark:hover:bg-slate-800/40 border-t border-gray-200 dark:border-slate-800 transition-all">
             {loading ? 'Yükleniyor…' : 'Daha fazla göster'}
           </button>
         )}
@@ -272,17 +272,17 @@ const VersionHistory = ({ automation, ctx }) => {
     <div>
 
       <button type="button" onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between mb-2 group">
-        <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500 group-hover:text-slate-300">Sürüm geçmişi · v{automation.version}</span>
-        <ChevronDown size={14} className={`text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <span className="text-[11px] font-bold uppercase tracking-widest text-gray-500 dark:text-slate-500 group-hover:text-gray-700 dark:group-hover:text-slate-300">Sürüm geçmişi · v{automation.version}</span>
+        <ChevronDown size={14} className={`text-gray-500 dark:text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
 
-        <div className="bg-slate-800/40 border border-slate-800 rounded-2xl overflow-hidden">
+        <div className="bg-gray-50 dark:bg-slate-800/40 border border-gray-200 dark:border-slate-800 rounded-2xl overflow-hidden">
 
           {loading && !items.length ? (
 
-            <div className="py-6 flex justify-center text-slate-500"><Spinner /></div>
+            <div className="py-6 flex justify-center text-gray-500 dark:text-slate-500"><Spinner /></div>
 
           ) : error && !items.length ? (
 
@@ -301,49 +301,49 @@ const VersionHistory = ({ automation, ctx }) => {
 
             return (
 
-              <div key={v._id} className="border-b border-slate-800 last:border-b-0">
+              <div key={v._id} className="border-b border-gray-200 dark:border-slate-800 last:border-b-0">
 
-                <button type="button" onClick={() => setExpanded(isOpen ? null : v.version)} className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-800/40">
+                <button type="button" onClick={() => setExpanded(isOpen ? null : v.version)} className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-slate-800/40">
 
                   <div className="w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-black flex-shrink-0" style={{ backgroundColor: `${tint}1A`, color: tint }}>v{v.version}</div>
 
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">{versionTitle(v)}{isCurrent ? ' · şu anki' : ''}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{versionMeta(v)}</p>
+                    <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{versionTitle(v)}{isCurrent ? ' · şu anki' : ''}</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-500 mt-0.5">{versionMeta(v)}</p>
                   </div>
 
-                  <ChevronDown size={16} className={`text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={16} className={`text-gray-500 dark:text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
 
                 </button>
 
                 {isOpen && view && (
 
-                  <div className="pr-4 pb-4 pl-[60px] text-xs text-slate-300 space-y-1">
+                  <div className="pr-4 pb-4 pl-[60px] text-xs text-gray-700 dark:text-slate-300 space-y-1">
 
                     <p>Ad: {view.name}</p>
 
-                    <p className="text-[11px] font-bold text-slate-500 pt-1">Tetikleyiciler</p>
+                    <p className="text-[11px] font-bold text-gray-500 dark:text-slate-500 pt-1">Tetikleyiciler</p>
                     {view.triggerItems.map((t, j) => <p key={j}>• {t.label}</p>)}
 
                     {view.conditionItems.length > 0 && (
                       <>
-                        <p className="text-[11px] font-bold text-slate-500 pt-1">Koşullar · {LOGIC_LABELS[view.conditionLogic] ?? ''}</p>
+                        <p className="text-[11px] font-bold text-gray-500 dark:text-slate-500 pt-1">Koşullar · {LOGIC_LABELS[view.conditionLogic] ?? ''}</p>
                         {view.conditionItems.map((c, j) => <p key={j}>• {c}</p>)}
                       </>
                     )}
 
-                    <p className="text-[11px] font-bold text-slate-500 pt-1">Aksiyonlar</p>
+                    <p className="text-[11px] font-bold text-gray-500 dark:text-slate-500 pt-1">Aksiyonlar</p>
                     {view.actionItems.map((a, j) => (
                       <p key={j} style={{ paddingLeft: a.depth * 12, opacity: a.disabled ? 0.5 : 1 }}>• {a.title}{a.subtitle ? ` (${a.subtitle})` : ''}</p>
                     ))}
 
-                    <p className="text-[11px] text-slate-500 pt-1">
+                    <p className="text-[11px] text-gray-500 dark:text-slate-500 pt-1">
                       {RUN_MODE_LABELS[view.runMode] ?? view.runMode}
                       {view.cooldownSeconds ? ` · tekrar için ${formatDuration(view.cooldownSeconds)} bekler` : ''}
                     </p>
 
                     {!isCurrent && (
-                      <button type="button" onClick={() => restore(v)} disabled={restoring != null} className="mt-2 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 font-bold hover:bg-blue-500/20 disabled:opacity-50 transition-all">
+                      <button type="button" onClick={() => restore(v)} disabled={restoring != null} className="mt-2 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 font-bold hover:bg-blue-500/20 disabled:opacity-50 transition-all">
                         {restoring === v.version ? <Spinner size={14} /> : <RotateCcw size={14} />}
                         Bu sürüme dön
                       </button>
@@ -379,21 +379,21 @@ export const DetailModal = ({ automation, ctx, onClose, onDelete, onToggle, onTr
     <Modal onClose={onClose}>
 
       {/* Başlık */}
-      <div className="flex items-start gap-4 p-8 pb-6 border-b border-slate-800">
+      <div className="flex items-start gap-4 p-8 pb-6 border-b border-gray-200 dark:border-slate-800">
 
         <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-white flex-shrink-0" style={gradientStyle(automation.color)}>
           <TriggerIcon size={26} />
         </div>
 
         <div className="flex-1 min-w-0">
-          <h3 className="text-2xl font-bold text-white break-words">{automation.name}</h3>
+          <h3 className="text-2xl font-bold text-gray-900 dark:text-white break-words">{automation.name}</h3>
           <div className="flex items-center gap-2 mt-2">
-            <span className={`w-2 h-2 rounded-full ${automation.active ? 'bg-green-500' : 'bg-slate-500'}`} />
-            <span className={`text-xs font-bold ${automation.active ? 'text-green-400' : 'text-slate-400'}`}>{automation.active ? 'Aktif' : 'Pasif'}</span>
+            <span className={`w-2 h-2 rounded-full ${automation.active ? 'bg-green-500' : 'bg-gray-400 dark:bg-slate-500'}`} />
+            <span className={`text-xs font-bold ${automation.active ? 'text-green-600 dark:text-green-400' : 'text-gray-600 dark:text-slate-400'}`}>{automation.active ? 'Aktif' : 'Pasif'}</span>
           </div>
         </div>
 
-        <button type="button" onClick={onClose} className="p-2 hover:bg-slate-800 rounded-xl transition-all text-slate-400 hover:text-white">
+        <button type="button" onClick={onClose} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-all text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white">
           <X size={20} />
         </button>
 
@@ -405,7 +405,7 @@ export const DetailModal = ({ automation, ctx, onClose, onDelete, onToggle, onTr
         {automation.health?.issues?.length > 0 && (
           <div>
             <SectionLabel>Sağlık · {automation.health.status === 'CRITICAL' ? 'çalışamayabilir' : automation.health.status === 'WARNING' ? 'dikkat' : 'bilgi'}</SectionLabel>
-            <div className="bg-slate-800/40 border border-slate-800 rounded-2xl overflow-hidden">
+            <div className="bg-gray-50 dark:bg-slate-800/40 border border-gray-200 dark:border-slate-800 rounded-2xl overflow-hidden">
               {automation.health.issues.map((issue, i) => (
                 <InfoRow key={i} icon={ISSUE_ICONS[issue.code] ?? AlertTriangle} iconColor={SEVERITY_COLORS[issue.severity] ?? '#64748b'} value={issue.message} />
               ))}
@@ -416,7 +416,7 @@ export const DetailModal = ({ automation, ctx, onClose, onDelete, onToggle, onTr
         {/* Genel */}
         <div>
           <SectionLabel>Genel</SectionLabel>
-          <div className="bg-slate-800/40 border border-slate-800 rounded-2xl overflow-hidden">
+          <div className="bg-gray-50 dark:bg-slate-800/40 border border-gray-200 dark:border-slate-800 rounded-2xl overflow-hidden">
 
             <InfoRow
               icon={automation.failing ? AlertTriangle : History}
@@ -459,7 +459,7 @@ export const DetailModal = ({ automation, ctx, onClose, onDelete, onToggle, onTr
         {/* Tetikleyiciler */}
         <div>
           <SectionLabel>Tetikleyiciler{automation.triggerItems.length > 1 ? ' · herhangi biri' : ''}</SectionLabel>
-          <div className="bg-slate-800/40 border border-slate-800 rounded-2xl overflow-hidden">
+          <div className="bg-gray-50 dark:bg-slate-800/40 border border-gray-200 dark:border-slate-800 rounded-2xl overflow-hidden">
             {automation.triggerItems.length === 0
               ? <InfoRow icon={Layers} iconColor="#64748b" value="Tetikleyici yok" />
               : automation.triggerItems.map((t, i) => <InfoRow key={i} icon={t.icon} iconColor={t.color} value={t.label} />)}
@@ -470,7 +470,7 @@ export const DetailModal = ({ automation, ctx, onClose, onDelete, onToggle, onTr
         {automation.conditionItems.length > 0 && (
           <div>
             <SectionLabel>Koşullar · {LOGIC_LABELS[automation.conditionLogic] ?? ''}</SectionLabel>
-            <div className="bg-slate-800/40 border border-slate-800 rounded-2xl overflow-hidden">
+            <div className="bg-gray-50 dark:bg-slate-800/40 border border-gray-200 dark:border-slate-800 rounded-2xl overflow-hidden">
               {automation.conditionItems.map((text, i) => <InfoRow key={i} icon={ListChecks} iconColor="#0ea5e9" value={text} />)}
             </div>
           </div>
@@ -479,7 +479,7 @@ export const DetailModal = ({ automation, ctx, onClose, onDelete, onToggle, onTr
         {/* Aksiyonlar */}
         <div>
           <SectionLabel>Aksiyonlar · {actionCount}</SectionLabel>
-          <div className="bg-slate-800/40 border border-slate-800 rounded-2xl overflow-hidden">
+          <div className="bg-gray-50 dark:bg-slate-800/40 border border-gray-200 dark:border-slate-800 rounded-2xl overflow-hidden">
             {automation.actionItems.length === 0
               ? <InfoRow icon={Layers} iconColor="#64748b" value="Aksiyon yok" />
               : automation.actionItems.map((item, i) => (
@@ -494,7 +494,7 @@ export const DetailModal = ({ automation, ctx, onClose, onDelete, onToggle, onTr
       </div>
 
       {/* Butonlar */}
-      <div className="p-6 border-t border-slate-800 space-y-3">
+      <div className="p-6 border-t border-gray-200 dark:border-slate-800 space-y-3">
 
         <button type="button" onClick={() => onTrigger(automation)} disabled={triggering} className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 text-white px-4 py-3 rounded-xl transition-all font-bold disabled:opacity-50">
           {triggering ? <Spinner /> : <Play size={18} />} Şimdi Çalıştır
@@ -502,19 +502,19 @@ export const DetailModal = ({ automation, ctx, onClose, onDelete, onToggle, onTr
 
         <div className="flex gap-3">
 
-          <button type="button" onClick={() => onEdit(automation)} className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white px-4 py-3 rounded-xl transition-all font-bold">
+          <button type="button" onClick={() => onEdit(automation)} className="flex-1 flex items-center justify-center gap-2 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-900 dark:text-white px-4 py-3 rounded-xl transition-all font-bold">
             <Pencil size={18} /> Düzenle
           </button>
 
-          <button type="button" onClick={() => onDuplicate(automation)} disabled={duplicating} className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white px-4 py-3 rounded-xl transition-all font-bold disabled:opacity-50">
+          <button type="button" onClick={() => onDuplicate(automation)} disabled={duplicating} className="flex-1 flex items-center justify-center gap-2 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-900 dark:text-white px-4 py-3 rounded-xl transition-all font-bold disabled:opacity-50">
             {duplicating ? <Spinner /> : <Copy size={18} />} Çoğalt
           </button>
 
-          <button type="button" onClick={() => onShare(automation)} disabled={sharing} className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white px-4 py-3 rounded-xl transition-all font-bold disabled:opacity-50">
+          <button type="button" onClick={() => onShare(automation)} disabled={sharing} className="flex-1 flex items-center justify-center gap-2 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-900 dark:text-white px-4 py-3 rounded-xl transition-all font-bold disabled:opacity-50">
             {sharing ? <Spinner /> : <Share2 size={18} />} QR ile paylaş
           </button>
 
-          <button type="button" onClick={() => onDelete(automation)} title="Otomasyonu sil" className="flex items-center justify-center bg-red-600/10 hover:bg-red-600/20 text-red-400 px-4 py-3 rounded-xl transition-all font-bold border border-red-500/20">
+          <button type="button" onClick={() => onDelete(automation)} title="Otomasyonu sil" className="flex items-center justify-center bg-red-600/10 hover:bg-red-600/20 text-red-600 dark:text-red-400 px-4 py-3 rounded-xl transition-all font-bold border border-red-500/20">
             <Trash2 size={18} />
           </button>
 
@@ -543,22 +543,22 @@ export const ShareModal = ({ data, onClose }) => (
 
     <div className="p-8 flex flex-col items-center text-center overflow-y-auto">
 
-      <button type="button" onClick={onClose} className="absolute top-4 right-4 p-2 hover:bg-slate-800 rounded-xl text-slate-400 hover:text-white transition-all">
+      <button type="button" onClick={onClose} className="absolute top-4 right-4 p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white transition-all">
         <X size={20} />
       </button>
 
-      <h3 className="text-xl font-bold text-white">{data.preview?.name}</h3>
-      <p className="text-sm text-slate-400 mt-1">Karşı taraf QR'ı Typus Home uygulamasıyla okutup kendi cihazlarını eşleştirir.</p>
+      <h3 className="text-xl font-bold text-gray-900 dark:text-white">{data.preview?.name}</h3>
+      <p className="text-sm text-gray-600 dark:text-slate-400 mt-1">Karşı taraf QR'ı Typus Home uygulamasıyla okutup kendi cihazlarını eşleştirir.</p>
 
       <div className="bg-white p-4 rounded-2xl mt-6">
         <QRCodeSVG value={data.link} size={200} />
       </div>
 
-      <p className="text-3xl font-black tracking-[0.3em] text-white mt-5">{data.code}</p>
-      <p className="text-xs text-slate-500 mt-1">{formatDate(data.expiresAt)} tarihine kadar geçerli</p>
+      <p className="text-3xl font-black tracking-[0.3em] text-gray-900 dark:text-white mt-5">{data.code}</p>
+      <p className="text-xs text-gray-500 dark:text-slate-500 mt-1">{formatDate(data.expiresAt)} tarihine kadar geçerli</p>
 
       {data.preview?.removed?.length > 0 && (
-        <p className="text-xs text-amber-400 mt-3">Başka otomasyonları ya da sahneleri çağıran adımlar şablona eklenmedi.</p>
+        <p className="text-xs text-amber-600 dark:text-amber-400 mt-3">Başka otomasyonları ya da sahneleri çağıran adımlar şablona eklenmedi.</p>
       )}
 
       <div className="flex gap-3 mt-6 w-full">
@@ -569,7 +569,7 @@ export const ShareModal = ({ data, onClose }) => (
         >
           <Copy size={16} /> Kodu kopyala
         </button>
-        <button type="button" onClick={onClose} className="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-xl font-bold transition-all">Kapat</button>
+        <button type="button" onClick={onClose} className="flex-1 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-900 dark:text-white py-3 rounded-xl font-bold transition-all">Kapat</button>
       </div>
 
     </div>
@@ -642,12 +642,12 @@ export const ImportTemplateModal = ({ devices, homeId, onClose }) => {
 
     <Modal onClose={onClose} maxWidth="max-w-lg">
 
-      <div className="flex justify-between items-center p-8 pb-4 border-b border-slate-800">
+      <div className="flex justify-between items-center p-8 pb-4 border-b border-gray-200 dark:border-slate-800">
         <div>
-          <h3 className="text-2xl font-bold text-white">Şablondan ekle</h3>
-          <p className="text-sm text-slate-400 mt-1">Paylaşılan 8 haneli kodu gir, kendi cihazlarınla eşleştir.</p>
+          <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Şablondan ekle</h3>
+          <p className="text-sm text-gray-600 dark:text-slate-400 mt-1">Paylaşılan 8 haneli kodu gir, kendi cihazlarınla eşleştir.</p>
         </div>
-        <button type="button" onClick={onClose} className="p-2 hover:bg-slate-800 rounded-xl text-slate-400 hover:text-white transition-all"><X size={20} /></button>
+        <button type="button" onClick={onClose} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white transition-all"><X size={20} /></button>
       </div>
 
       <div className="overflow-y-auto p-8 space-y-5">
@@ -670,7 +670,7 @@ export const ImportTemplateModal = ({ devices, homeId, onClose }) => {
           <>
 
             <div>
-              <label className="block text-sm font-bold text-slate-300 mb-2">Otomasyon adı</label>
+              <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Otomasyon adı</label>
               <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Şablondaki ad kullanılır" />
             </div>
 
@@ -678,7 +678,7 @@ export const ImportTemplateModal = ({ devices, homeId, onClose }) => {
 
               <div className="space-y-3">
 
-                <p className="text-sm font-bold text-slate-300">Cihazları eşleştir</p>
+                <p className="text-sm font-bold text-gray-700 dark:text-slate-300">Cihazları eşleştir</p>
 
                 {slots.map((slot) => {
 
@@ -687,15 +687,15 @@ export const ImportTemplateModal = ({ devices, homeId, onClose }) => {
 
                   return (
 
-                    <div key={slot.key} className="bg-slate-800/50 border border-slate-700 rounded-xl p-4 space-y-2">
+                    <div key={slot.key} className="bg-gray-50 dark:bg-slate-800/50 border border-gray-300 dark:border-slate-700 rounded-xl p-4 space-y-2">
 
-                      <p className="text-sm font-semibold text-white">{slot.label ?? slot.name ?? slot.key}</p>
-                      {(slot.deviceType ?? slot.type) && <p className="text-xs text-slate-500">Cihaz türü: {slot.deviceType ?? slot.type}</p>}
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white">{slot.label ?? slot.name ?? slot.key}</p>
+                      {(slot.deviceType ?? slot.type) && <p className="text-xs text-gray-500 dark:text-slate-500">Cihaz türü: {slot.deviceType ?? slot.type}</p>}
 
                       <select
                         value={mapping[slot.key]?.deviceId ?? ''}
                         onChange={(e) => setSlot(slot.key, { deviceId: e.target.value || undefined, channel: undefined })}
-                        className="w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                        className="w-full p-3 rounded-xl bg-gray-100 dark:bg-slate-800 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                       >
                         <option value="">Cihaz seçin...</option>
                         {candidatesFor(slot).map(d => <option key={d._id} value={d._id}>{d.name}</option>)}
@@ -705,7 +705,7 @@ export const ImportTemplateModal = ({ devices, homeId, onClose }) => {
                         <select
                           value={mapping[slot.key]?.channel ?? ''}
                           onChange={(e) => setSlot(slot.key, { channel: e.target.value === '' ? undefined : Number(e.target.value) })}
-                          className="w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                          className="w-full p-3 rounded-xl bg-gray-100 dark:bg-slate-800 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                         >
                           <option value="">Kanal (şablondaki gibi)</option>
                           {channels.map(ch => <option key={ch.index} value={ch.index}>{ch.label || `Kanal ${ch.index}`}</option>)}
@@ -720,14 +720,14 @@ export const ImportTemplateModal = ({ devices, homeId, onClose }) => {
 
             ) : (
 
-              <p className="text-sm text-slate-400">Bu şablonda eşleştirilecek cihaz yok.</p>
+              <p className="text-sm text-gray-600 dark:text-slate-400">Bu şablonda eşleştirilecek cihaz yok.</p>
             )}
 
             {template.removed?.length > 0 && (
-              <p className="text-xs text-amber-400">Başka otomasyonları ya da sahneleri çağıran adımlar şablonda yok.</p>
+              <p className="text-xs text-amber-600 dark:text-amber-400">Başka otomasyonları ya da sahneleri çağıran adımlar şablonda yok.</p>
             )}
 
-            <p className="text-xs text-slate-500">Otomasyon pasif olarak eklenir; kontrol edip listeden açarsın.</p>
+            <p className="text-xs text-gray-500 dark:text-slate-500">Otomasyon pasif olarak eklenir; kontrol edip listeden açarsın.</p>
 
           </>
         )}
@@ -735,7 +735,7 @@ export const ImportTemplateModal = ({ devices, homeId, onClose }) => {
       </div>
 
       {template && (
-        <div className="p-6 border-t border-slate-800">
+        <div className="p-6 border-t border-gray-200 dark:border-slate-800">
           <button type="button" onClick={doImport} disabled={!allMapped || importing} className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-all">
             {importing ? <Spinner /> : null} Otomasyonu ekle
           </button>
@@ -759,22 +759,22 @@ const formatRemaining = (iso) => {
 
 export const ApprovalCard = ({ approval, busy, onRespond }) => (
 
-  <div className="bg-slate-900 border border-sky-500/20 rounded-2xl p-5">
+  <div className="bg-white dark:bg-slate-900 border border-sky-500/20 rounded-2xl p-5">
 
     <div className="flex items-start gap-4">
 
       <IconBox icon={Hand} color="#0ea5e9" size="w-11 h-11" iconSize={18} />
 
       <div className="flex-1 min-w-0">
-        <p className="font-bold text-white">{approval.title}</p>
-        {approval.body ? <p className="text-sm text-slate-400 mt-0.5">{approval.body}</p> : null}
-        <p className="text-xs text-slate-500 mt-1">
+        <p className="font-bold text-gray-900 dark:text-white">{approval.title}</p>
+        {approval.body ? <p className="text-sm text-gray-600 dark:text-slate-400 mt-0.5">{approval.body}</p> : null}
+        <p className="text-xs text-gray-500 dark:text-slate-500 mt-1">
           {approval.automationId?.name ?? 'Otomasyon'}{!approval.isMine && approval.ownerName ? ` · ${approval.ownerName}` : ''} · {formatRemaining(approval.expiresAt)}
         </p>
-        {approval.askedCount > 1 && <p className="text-[11px] text-slate-500 mt-0.5">{approval.askedCount} kişiye soruldu · ilk cevap geçerli</p>}
+        {approval.askedCount > 1 && <p className="text-[11px] text-gray-500 dark:text-slate-500 mt-0.5">{approval.askedCount} kişiye soruldu · ilk cevap geçerli</p>}
       </div>
 
-      {busy && <Spinner className="text-sky-400" />}
+      {busy && <Spinner className="text-sky-600 dark:text-sky-400" />}
 
     </div>
 
@@ -782,7 +782,7 @@ export const ApprovalCard = ({ approval, busy, onRespond }) => (
       <button type="button" onClick={() => onRespond('APPROVE')} disabled={busy} className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm disabled:opacity-50 transition-all">Evet</button>
       <button type="button" onClick={() => onRespond('DENY')} disabled={busy} className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm disabled:opacity-50 transition-all">Hayır</button>
       {approval.canSnooze && (
-        <button type="button" onClick={() => onRespond('SNOOZE')} disabled={busy} className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm disabled:opacity-50 transition-all">Ertele</button>
+        <button type="button" onClick={() => onRespond('SNOOZE')} disabled={busy} className="flex-1 py-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-800 dark:text-slate-200 font-bold text-sm disabled:opacity-50 transition-all">Ertele</button>
       )}
     </div>
 

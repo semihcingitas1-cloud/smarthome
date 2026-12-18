@@ -16,7 +16,7 @@ export const fetchNotifications = createAsyncThunk(
         headers: authHeaders(),
         params: { page, limit },
       });
-      return data;
+      return { ...data, page };
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || 'Bildirimler alınamadı.');
     }
@@ -66,6 +66,8 @@ export const deleteNotification = createAsyncThunk(
 const initialState = {
   items: [],
   unreadCount: 0,
+  page: 1,
+  hasMore: false,
   loading: false,
   error: null,
 };
@@ -82,8 +84,17 @@ const notificationSlice = createSlice({
         state.loading = true;
       })
       .addCase(fetchNotifications.fulfilled, (state, action) => {
-        state.items = action.payload.notifications;
-        state.unreadCount = action.payload.unreadCount;
+        const { notifications = [], unreadCount, page = 1, pagination } = action.payload;
+        if (page > 1) {
+          // Sonraki sayfa: mevcut listenin sonuna ekle (tekrarları atla)
+          const seen = new Set(state.items.map((i) => i._id));
+          state.items = state.items.concat(notifications.filter((n) => !seen.has(n._id)));
+        } else {
+          state.items = notifications;
+        }
+        state.page = page;
+        state.hasMore = !!pagination?.hasMore;
+        state.unreadCount = unreadCount;
         state.loading = false;
         state.error = null;
       })

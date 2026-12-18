@@ -1,184 +1,194 @@
-import React, { useEffect, useState } from "react";
-
+import React, { useCallback, useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import AdminSidebar from "../../layout/AdminSidebar";
+import { getAdminPlansApi, createPlanApi, updatePlanApi, deletePlanApi, apiMessage } from "../../services/adminApi";
+import { Plus, Edit2, Trash2, CheckCircle2, XCircle, Package, Zap, Shield, Home, X, Loader2, Star, TrendingUp, TrendingDown, Wallet, Receipt } from "lucide-react";
 
-import { Plus, Edit2, Trash2, CheckCircle2, XCircle, Package, Zap, Shield, Home, X } from "lucide-react";
-
+// Sunucu: /admin/plans (routes/adminPanel.js). Müşteriler satıştaki paketleri GET /plans ile görür.
 const iconMap = { home: Home, zap: Zap, shield: Shield };
+const PERIOD_LABELS = { monthly: "/ ay", yearly: "/ yıl", lifetime: "Süresiz" };
+const PERIOD_FROM_UI = { "Aylık": "monthly", "Yıllık": "yearly", "Süresiz": "lifetime" };
+const PERIOD_TO_UI = { monthly: "Aylık", yearly: "Yıllık", lifetime: "Süresiz" };
 
-const packages = [
-  {
-    id: 1,
-    name: "Başlangıç",
-    price: "Ücretsiz",
-    billing: "Süresiz",
-    icon: "home",
-    status: "active",
-    limits: "Maks. 5 Cihaz",
-    features: [
-      { name: "Temel Cihaz Kontrolü", included: true },
-      { name: "1 Adet Otomasyon Senaryosu", included: true },
-      { name: "Kamera Kaydı", included: false },
-      { name: "7/24 Öncelikli Destek", included: false },
-    ],
-  },
-  {
-    id: 2,
-    name: "Pro Ev",
-    price: "149 ₺",
-    billing: "/ ay",
-    icon: "zap",
-    status: "active",
-    limits: "Maks. 50 Cihaz",
-    popular: true,
-    features: [
-      { name: "Sınırsız Cihaz Kontrolü", included: true },
-      { name: "Sınırsız Otomasyon", included: true },
-      { name: "7 Günlük Kamera Kaydı", included: true },
-      { name: "7/24 Öncelikli Destek", included: false },
-    ],
-  },
-  {
-    id: 3,
-    name: "Sınırsız Köşk",
-    price: "399 ₺",
-    billing: "/ ay",
-    icon: "shield",
-    status: "passive",
-    limits: "Sınırsız Cihaz",
-    features: [
-      { name: "Sınırsız Cihaz Kontrolü", included: true },
-      { name: "Gelişmiş AI Senaryoları", included: true },
-      { name: "30 Günlük Kamera Kaydı", included: true },
-      { name: "7/24 Öncelikli Destek", included: true },
-    ],
-  },
-];
+const formatPrice = (p) => (!p ? "Ücretsiz" : `${Number(p).toLocaleString("tr-TR")} ₺`);
+const limitText = (pkg) => {
+  const homes = pkg.maxHomes ? `${pkg.maxHomes} Ev` : "Sınırsız Ev";
+  const devices = pkg.maxDevices ? `${pkg.maxDevices} Cihaz` : "Sınırsız Cihaz";
+  return `Maks. ${homes} / ${devices}`;
+};
+const money = (v) => `₺${Number(v || 0).toLocaleString("tr-TR", { maximumFractionDigits: 0 })}`;
 
-const PackageCard = ({ pkg }) => {
-
-  const Icon = iconMap[pkg.icon];
-
+const PackageCard = ({ pkg, onEdit, onDelete, onToggle }) => {
+  const Icon = iconMap[pkg.icon] ?? Home;
   return (
-
     <div className={`relative bg-white dark:bg-slate-900 rounded-3xl p-8 border transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${pkg.popular ? "border-purple-500/50 shadow-purple-500/10 dark:shadow-purple-900/20" : "border-slate-200 dark:border-slate-800"}`}>
-
       {pkg.popular && ( <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-purple-500 to-blue-500 text-white px-4 py-1 rounded-full text-xs font-bold">En Çok Satan</div>)}
-
       <div className="flex items-center gap-3 mb-6">
-
         <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-2xl"><Icon size={24} className="text-blue-500" /></div>
-
         <div>
-
           <h3 className="text-xl font-bold text-slate-900 dark:text-white">{pkg.name}</h3>
-
-          <div className="flex items-center gap-2 mt-1">
-
+          <button type="button" onClick={onToggle} className="flex items-center gap-2 mt-1" title="Satış durumunu değiştir">
             <span className={`w-2 h-2 rounded-full ${pkg.status === "active" ? "bg-green-500" : "bg-red-500"}`}/>
-            <span className="text-xs text-slate-500 dark:text-slate-400">{pkg.status === "active" ? "Aktif Satışta" : "Satışa Kapalı"}</span>
-
-          </div>
-
+            <span className="text-xs text-slate-500 dark:text-slate-400 hover:underline">{pkg.status === "active" ? "Aktif Satışta" : "Satışa Kapalı"}</span>
+          </button>
         </div>
-
       </div>
-
       <div className="mb-6 pb-6 border-b border-slate-100 dark:border-slate-800">
-
         <div className="flex items-baseline gap-1">
-
-          <span className="text-4xl font-extrabold text-slate-900 dark:text-white">{pkg.price}</span>
-          <span className="text-slate-500">{pkg.billing}</span>
-
+          <span className="text-4xl font-extrabold text-slate-900 dark:text-white">{formatPrice(pkg.price)}</span>
+          <span className="text-slate-500">{pkg.price ? PERIOD_LABELS[pkg.period] : "Süresiz"}</span>
         </div>
-
-        <p className="text-sm text-blue-600 dark:text-blue-400 font-semibold mt-2">{pkg.limits}</p>
-
+        <p className="text-sm text-blue-600 dark:text-blue-400 font-semibold mt-2">{limitText(pkg)}</p>
       </div>
-
       <ul className="space-y-4 mb-8">
-
-        {pkg.features.map((f, i) => ( <li key={i} className="flex items-start gap-3">
-
+        {(pkg.features ?? []).map((f, i) => ( <li key={i} className="flex items-start gap-3">
           {f.included ? ( <CheckCircle2 size={20} className="text-green-500" /> ) : ( <XCircle size={20} className="text-slate-400" /> )}
           <span className={`text-sm ${f.included ? "text-slate-700 dark:text-slate-300" : "text-slate-400 line-through"}`}>{f.name}</span>
-
         </li> ))}
-
       </ul>
-
       <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-
-        <button className="flex-1 flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-sm font-semibold py-2.5 rounded-xl">
+        <button type="button" onClick={onEdit} className="flex-1 flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-sm font-semibold py-2.5 rounded-xl">
           <Edit2 size={16} />
           Düzenle
         </button>
-
-        <button className="p-2.5 bg-red-50 dark:bg-red-500/10 hover:bg-red-100 text-red-600 rounded-xl">
+        <button type="button" onClick={onDelete} className="p-2.5 bg-red-50 dark:bg-red-500/10 hover:bg-red-100 text-red-600 rounded-xl" title="Sil">
           <Trash2 size={18} />
         </button>
-
       </div>
-
     </div>
   );
 };
 
 const AdminBilling = () => {
+  const [plans, setPlans] = useState([]);
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   const [addModal, setAddModal] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [packageName, setPackageName] = useState('');
   const [packagePrice, setPackagePrice] = useState('');
   const [billingPeriod, setBillingPeriod] = useState('Aylık');
   const [packageIcon, setPackageIcon] = useState('home');
   const [packageStatus, setPackageStatus] = useState('active');
+  const [packagePopular, setPackagePopular] = useState(false);
   const [maxHomes, setMaxHomes] = useState(1);
   const [maxDevices, setMaxDevices] = useState(5);
-
-  const [features, setFeatures] = useState([
-    { name: 'Temel Cihaz Kontrolü', included: true },
-    { name: 'Kamera Kaydı', included: false }
-  ]);
-
+  const [features, setFeatures] = useState([]);
   const [newFeatureName, setNewFeatureName] = useState('');
   const [newFeatureIncluded, setNewFeatureIncluded] = useState(true);
 
-  useEffect(() => {
-
-    window.scrollTo(0, 0);
+  const load = useCallback(async () => {
+    try {
+      const data = await getAdminPlansApi();
+      setPlans(data.plans ?? []);
+      setSummary(data.summary ?? null);
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(e?.response?.status === 404 ? 'Sunucuda /admin/plans adresi yok: güncel sunucu dosyalarını yükle.' : apiMessage(e, 'Paketler alınamadı.'));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const handleAddFeature = () => {
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    load();
+  }, [load]);
 
+  const openNew = () => {
+    setEditingId(null);
+    setPackageName('');
+    setPackagePrice('');
+    setBillingPeriod('Aylık');
+    setPackageIcon('home');
+    setPackageStatus('active');
+    setPackagePopular(false);
+    setMaxHomes(1);
+    setMaxDevices(5);
+    setFeatures([{ name: 'Temel Cihaz Kontrolü', included: true }]);
+    setAddModal(true);
+  };
+
+  const openEdit = (pkg) => {
+    setEditingId(pkg._id);
+    setPackageName(pkg.name);
+    setPackagePrice(pkg.price ? String(pkg.price) : '');
+    setBillingPeriod(PERIOD_TO_UI[pkg.period] ?? 'Aylık');
+    setPackageIcon(pkg.icon ?? 'home');
+    setPackageStatus(pkg.status ?? 'active');
+    setPackagePopular(!!pkg.popular);
+    setMaxHomes(pkg.maxHomes ?? 1);
+    setMaxDevices(pkg.maxDevices ?? 5);
+    setFeatures(pkg.features ?? []);
+    setAddModal(true);
+  };
+
+  const handleAddFeature = () => {
     if (!newFeatureName.trim()) return;
     setFeatures([...features, { name: newFeatureName.trim(), included: newFeatureIncluded }]);
     setNewFeatureName('');
   };
-
   const handleRemoveFeature = (index) => {
-
     setFeatures(features.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (e) => {
-
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    const newPackageData = {
-
-      name: packageName,
-      price: packagePrice === '0' || packagePrice === '' ? 'Ücretsiz' : `${packagePrice} ₺`,
-      billing: packagePrice === '0' || packagePrice === '' ? 'Süresiz' : billingPeriod,
+    const free = packagePrice === '0' || packagePrice === '';
+    const payload = {
+      name: packageName.trim(),
+      price: free ? 0 : Number(packagePrice),
+      period: free ? 'lifetime' : (PERIOD_FROM_UI[billingPeriod] ?? 'monthly'),
       icon: packageIcon,
       status: packageStatus,
-      limits: `Maks. ${maxHomes} Ev / ${maxDevices} Cihaz`,
-      features: features
+      popular: packagePopular,
+      maxHomes: Number(maxHomes) || 0,
+      maxDevices: Number(maxDevices) || 0,
+      features,
     };
-
-    console.log("Veritabanına Gönderilecek Paket:", newPackageData);
-    setAddModal(false);
+    setSaving(true);
+    try {
+      if (editingId) {
+        const saved = await updatePlanApi(editingId, payload);
+        setPlans((prev) => prev.map((p) => (p._id === editingId ? saved : p)));
+        toast.success('Paket güncellendi');
+      } else {
+        const saved = await createPlanApi(payload);
+        setPlans((prev) => [...prev, saved]);
+        toast.success('Paket oluşturuldu');
+      }
+      setAddModal(false);
+    } catch (err) {
+      toast.error(apiMessage(err, 'Paket kaydedilemedi.'));
+    } finally {
+      setSaving(false);
+    }
   };
+
+  const handleDelete = async (pkg) => {
+    if (!window.confirm(`"${pkg.name}" paketi silinsin mi?`)) return;
+    try {
+      await deletePlanApi(pkg._id);
+      setPlans((prev) => prev.filter((p) => p._id !== pkg._id));
+      toast.success('Paket silindi');
+    } catch (err) {
+      toast.error(apiMessage(err, 'Paket silinemedi.'));
+    }
+  };
+
+  const handleToggle = async (pkg) => {
+    try {
+      const saved = await updatePlanApi(pkg._id, { status: pkg.status === 'active' ? 'passive' : 'active' });
+      setPlans((prev) => prev.map((p) => (p._id === pkg._id ? saved : p)));
+    } catch (err) {
+      toast.error(apiMessage(err, 'Durum değiştirilemedi.'));
+    }
+  };
+
+  const revenueChange = summary && summary.revenueLastMonth ? ((summary.revenueThisMonth - summary.revenueLastMonth) / summary.revenueLastMonth) * 100 : null;
 
   return (
 
@@ -197,18 +207,44 @@ const AdminBilling = () => {
 
           </div>
 
-          <button onClick={() => setAddModal(true)} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold flex items-center gap-2 shadow-lg">
+          <button onClick={openNew} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold flex items-center gap-2 shadow-lg">
             <Plus size={20} />
             Yeni Paket Ekle
           </button>
 
         </div>
 
+        {loadError && <div className="max-w-7xl mx-auto mb-6 p-4 rounded-2xl bg-red-50 dark:bg-red-500/10 text-sm text-red-700 dark:text-red-300">{loadError}</div>}
+
+        {summary && (
+          <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+            {[
+              { label: 'Bu ay gelir', value: money(summary.revenueThisMonth), icon: Wallet, extra: revenueChange == null ? null : `${revenueChange >= 0 ? '+' : ''}${revenueChange.toFixed(1)}% geçen aya göre`, up: revenueChange == null || revenueChange >= 0 },
+              { label: 'Geçen ay gelir', value: money(summary.revenueLastMonth), icon: Receipt },
+              { label: 'Bu ay ödenen sipariş', value: summary.ordersThisMonth, icon: Star },
+              { label: 'Bu ay iade', value: money(summary.refundsThisMonth), icon: TrendingDown },
+            ].map(({ label, value, icon: Icon, extra, up }) => (
+              <div key={label} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><Icon size={14} /> {label}</div>
+                <p className="text-2xl font-black text-slate-900 dark:text-white mt-2">{value}</p>
+                {extra && <p className={`text-xs font-semibold mt-1 flex items-center gap-1 ${up ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{up ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{extra}</p>}
+              </div>
+            ))}
+          </div>
+        )}
+
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
 
-          {packages.map((pkg) => ( <PackageCard key={pkg.id} pkg={pkg} /> ))}
+          {plans.map((pkg) => ( <PackageCard key={pkg._id} pkg={pkg} onEdit={() => openEdit(pkg)} onDelete={() => handleDelete(pkg)} onToggle={() => handleToggle(pkg)} /> ))}
 
         </div>
+
+        {loading && <div className="flex justify-center py-16"><Loader2 className="animate-spin text-blue-500" /></div>}
+        {!loading && !loadError && plans.length === 0 && (
+          <div className="max-w-7xl mx-auto text-center py-16 text-slate-500 dark:text-slate-400">
+            Henüz paket yok. <button type="button" onClick={openNew} className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">İlk paketi oluştur</button>
+          </div>
+        )}
 
       </main>
 
@@ -224,7 +260,7 @@ const AdminBilling = () => {
 
               <div>
 
-                <h2 className="text-lg font-bold tracking-tight">Yeni Satış Paketi Oluştur</h2>
+                <h2 className="text-lg font-bold tracking-tight">{editingId ? 'Paketi Düzenle' : 'Yeni Satış Paketi Oluştur'}</h2>
                 <p className="text-xs text-blue-100 mt-0.5">Müşteriler için yeni bir abonelik/lisans planı tanımlayın.</p>
 
               </div>
@@ -257,7 +293,6 @@ const AdminBilling = () => {
                   <option value="home">🏠 Ev</option>
                   <option value="zap">⚡ Yıldırım</option>
                   <option value="shield">🛡️ Kalkan</option>
-                  <option value="sparkles">✨ Premium</option>
 
                 </select>
 
@@ -294,15 +329,15 @@ const AdminBilling = () => {
 
               <div>
 
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">Maks. Ev</label>
-                <input type="number" min="1" value={maxHomes} onChange={(e) => setMaxHomes(e.target.value)} className="w-full border border-gray-200 dark:border-slate-700 rounded-xl p-2.5 bg-gray-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none"/>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">Maks. Ev (0 = sınırsız)</label>
+                <input type="number" min="0" value={maxHomes} onChange={(e) => setMaxHomes(e.target.value)} className="w-full border border-gray-200 dark:border-slate-700 rounded-xl p-2.5 bg-gray-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none"/>
 
               </div>
 
               <div>
 
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">Maks. Cihaz</label>
-                <input type="number" min="1" value={maxDevices} onChange={(e) => setMaxDevices(e.target.value)} className="w-full border border-gray-200 dark:border-slate-700 rounded-xl p-2.5 bg-gray-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none"/>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">Maks. Cihaz (0 = sınırsız)</label>
+                <input type="number" min="0" value={maxDevices} onChange={(e) => setMaxDevices(e.target.value)} className="w-full border border-gray-200 dark:border-slate-700 rounded-xl p-2.5 bg-gray-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none"/>
 
               </div>
 
@@ -367,8 +402,14 @@ const AdminBilling = () => {
 
             <div className="pt-2">
 
-              <button type="submit" className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-3 rounded-xl font-bold transition-all shadow-lg shadow-blue-500/10 cursor-pointer text-sm">
-                Paketi Veritabanına Kaydet
+              <label className="flex items-center gap-2 mb-4 text-sm font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input type="checkbox" checked={packagePopular} onChange={(e) => setPackagePopular(e.target.checked)} className="w-4 h-4 accent-purple-600" />
+                "En Çok Satan" rozeti göster
+              </label>
+
+              <button type="submit" disabled={saving} className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-3 rounded-xl font-bold transition-all shadow-lg shadow-blue-500/10 cursor-pointer text-sm disabled:opacity-60">
+                {saving && <Loader2 size={16} className="animate-spin" />}
+                {editingId ? 'Değişiklikleri Kaydet' : 'Paketi Kaydet'}
               </button>
 
             </div>

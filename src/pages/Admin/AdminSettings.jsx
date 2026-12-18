@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 
+import toast from 'react-hot-toast';
 import AdminSidebar from '../../layout/AdminSidebar';
+import { getSiteSettingsApi, updateSiteSettingsApi, apiMessage } from '../../services/adminApi';
 
 import { Save, Upload, Trash2, Plus, Eye, EyeOff, Home, Zap, AlignLeft, Star, Mail, Facebook, Twitter, Instagram, Linkedin, Settings as SettingsIcon, RefreshCw, CheckCircle, Folder, FolderPlus, PlusCircle, CornerDownRight, FolderTree } from 'lucide-react';
 
@@ -122,12 +124,35 @@ const AdminSettings = () => {
     }
   });
 
-  const handleSave = async () => {
+  // Kayıtlı içeriği sunucudan yükle (yoksa yukarıdaki varsayılanlar kalır)
+  useEffect(() => {
+    getSiteSettingsApi()
+      .then((st) => {
+        if (st.hero) setHeroData((prev) => ({ ...prev, ...st.hero, stats: st.hero.stats ?? prev.stats }));
+        if (Array.isArray(st.features) && st.features.length) setFeatures(st.features);
+        if (Array.isArray(st.testimonials)) setTestimonials(st.testimonials);
+        if (Array.isArray(st.categories)) setFormData((prev) => ({ ...prev, categories: st.categories }));
+        if (st.contact) setContactData((prev) => ({ ...prev, ...st.contact, socialLinks: { ...prev.socialLinks, ...(st.contact.socialLinks ?? {}) } }));
+      })
+      .catch(() => {});
+  }, []);
 
+  const handleSave = async () => {
     setIsSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 1200));
-    setIsSaving(false);
-    alert('Değişiklikler başarıyla sisteme kaydedildi!');
+    try {
+      await updateSiteSettingsApi({
+        hero: heroData,
+        features,
+        testimonials,
+        categories: formData.categories ?? [],
+        contact: contactData,
+      });
+      toast.success('Değişiklikler yayınlandı. Ana sayfa ve iletişim bilgileri güncellendi.');
+    } catch (e) {
+      toast.error(e?.response?.status === 404 ? 'Sunucuda /admin/site-settings yok: güncel sunucu dosyalarını yükle.' : apiMessage(e, 'Kaydedilemedi.'));
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const tabs = [
@@ -171,7 +196,7 @@ const AdminSettings = () => {
 
   return (
 
-    <div className="flex min-h-screen dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-slate-950 dark:text-slate-100">
 
       <AdminSidebar />
 
@@ -184,11 +209,11 @@ const AdminSettings = () => {
             <div className="flex items-center gap-3 self-start sm:self-center">
 
               <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-2.5 rounded-xl shadow-lg shadow-indigo-500/10">
-                <SettingsIcon size={22} className="text-white" />
+                <SettingsIcon size={22} className="text-gray-900 dark:text-white" />
               </div>
               <div>
                 <h1 className="text-lg font-bold tracking-tight">Site İçerik Yönetimi</h1>
-                <p className="text-xs text-slate-400">Ön yüz entegrasyon ayarlarını kişiselleştirin</p>
+                <p className="text-xs text-gray-600 dark:text-slate-400">Ön yüz entegrasyon ayarlarını kişiselleştirin</p>
               </div>
             </div>
 
@@ -197,8 +222,8 @@ const AdminSettings = () => {
                 onClick={() => setPreviewMode(!previewMode)} 
                 className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all border text-sm font-semibold ${
                   previewMode 
-                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-400' 
-                    : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400' 
+                    : 'bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 border-gray-300 dark:border-slate-700 text-gray-800 dark:text-slate-200'
                 }`}
               >
                 {previewMode ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -208,7 +233,7 @@ const AdminSettings = () => {
               <button 
                 onClick={handleSave} 
                 disabled={isSaving} 
-                className="flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-xl font-bold transition-all shadow-lg shadow-blue-500/10 disabled:opacity-50 text-sm"
+                className="flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-gray-900 dark:text-white rounded-xl font-bold transition-all shadow-lg shadow-blue-500/10 disabled:opacity-50 text-sm"
               >
                 {isSaving ? (
                   <>
@@ -235,22 +260,22 @@ const AdminSettings = () => {
               
               {/* Hero Önizleme */}
               <div className="text-center max-w-3xl mx-auto pt-8">
-                <span className="px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-full text-xs font-semibold uppercase tracking-wider">{heroData.badge}</span>
+                <span className="px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 rounded-full text-xs font-semibold uppercase tracking-wider">{heroData.badge}</span>
                 <h1 className="text-3xl md:text-5xl font-extrabold mt-4 tracking-tight leading-tight">
                   {heroData.title.replace(heroData.highlightText, '')}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400">{heroData.highlightText}</span>
                 </h1>
-                <p className="text-slate-400 mt-4 text-base leading-relaxed">{heroData.description}</p>
+                <p className="text-gray-600 dark:text-slate-400 mt-4 text-base leading-relaxed">{heroData.description}</p>
                 <div className="mt-6 flex justify-center gap-3">
                   <button className="px-5 py-2.5 bg-blue-600 font-bold rounded-xl text-sm text-white">{heroData.primaryButtonText}</button>
-                  <button className="px-5 py-2.5 bg-slate-800 border border-slate-700 font-bold rounded-xl text-sm text-slate-300">{heroData.secondaryButtonText}</button>
+                  <button className="px-5 py-2.5 bg-gray-100 dark:bg-slate-800 border border-gray-300 dark:border-slate-700 font-bold rounded-xl text-sm text-gray-700 dark:text-slate-300">{heroData.secondaryButtonText}</button>
                 </div>
                 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12 bg-slate-900/60 p-6 rounded-2xl border border-slate-800">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12 bg-slate-900/60 p-6 rounded-2xl border border-gray-200 dark:border-slate-800">
                   {heroData.stats.map((st, i) => (
                     <div key={i}>
-                      <div className="text-2xl font-black text-indigo-400">{st.number}</div>
-                      <div className="text-xs text-slate-400 mt-0.5">{st.label}</div>
+                      <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">{st.number}</div>
+                      <div className="text-xs text-gray-600 dark:text-slate-400 mt-0.5">{st.label}</div>
                     </div>
                   ))}
                 </div>
@@ -259,10 +284,10 @@ const AdminSettings = () => {
               {/* Özellikler Önizleme */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
                 {features.map((ft) => (
-                  <div key={ft.id} className="p-6 bg-slate-900 rounded-2xl border border-slate-800/80">
-                    <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center mb-4 text-blue-400"><Zap size={20} /></div>
+                  <div key={ft.id} className="p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-800/80">
+                    <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center mb-4 text-blue-600 dark:text-blue-400"><Zap size={20} /></div>
                     <h4 className="font-bold text-lg mb-1">{ft.title}</h4>
-                    <p className="text-xs text-slate-400 leading-relaxed">{ft.description}</p>
+                    <p className="text-xs text-gray-600 dark:text-slate-400 leading-relaxed">{ft.description}</p>
                   </div>
                 ))}
               </div>
@@ -274,15 +299,15 @@ const AdminSettings = () => {
               
               {/* Sol Sekme Menüsü */}
               <div className="col-span-12 lg:col-span-3">
-                <div className="bg-slate-900 rounded-2xl border border-slate-800/80 p-2 sticky top-28">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-800/80 p-2 sticky top-28">
                   {tabs.map((tab) => (
                     <button 
                       key={tab.id} 
                       onClick={() => setActiveTab(tab.id)} 
                       className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all mb-1 ${
                         activeTab === tab.id 
-                          ? 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold shadow-md' 
-                          : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'
+                          ? 'bg-gradient-to-r from-blue-500 to-indigo-600 text-gray-900 dark:text-white font-bold shadow-md' 
+                          : 'text-gray-600 dark:text-slate-400 hover:text-slate-100 hover:bg-gray-50 dark:hover:bg-slate-800/50'
                       }`}
                     >
                       {tab.icon}
@@ -298,64 +323,64 @@ const AdminSettings = () => {
                 {/* 1. HERO BANNER AYARLARI */}
                 {activeTab === 'hero' && (
                   <div className="space-y-6 animate-fade-in">
-                    <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-4">
-                      <h2 className="text-md font-bold flex items-center gap-2 border-b border-slate-800 pb-3">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 space-y-4">
+                      <h2 className="text-md font-bold flex items-center gap-2 border-b border-gray-200 dark:border-slate-800 pb-3">
                         <Home size={18} className="text-blue-500" /> Ana Banner Metin Yapılandırması
                       </h2>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Badge (Rozet) Metni</label>
-                          <input type="text" value={heroData.badge} onChange={(e) => setHeroData({...heroData, badge: e.target.value})} className="w-full px-4 py-2 bg-slate-800/60 border border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none"/>
+                          <label className="block text-xs font-semibold text-gray-600 dark:text-slate-400 mb-1.5">Badge (Rozet) Metni</label>
+                          <input type="text" value={heroData.badge} onChange={(e) => setHeroData({...heroData, badge: e.target.value})} className="w-full px-4 py-2 bg-gray-100 dark:bg-slate-800/60 border border-gray-300 dark:border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none"/>
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Vurgulu Metin Grubu</label>
-                          <input type="text" value={heroData.highlightText} onChange={(e) => setHeroData({...heroData, highlightText: e.target.value})} className="w-full px-4 py-2 bg-slate-800/60 border border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none"/>
+                          <label className="block text-xs font-semibold text-gray-600 dark:text-slate-400 mb-1.5">Vurgulu Metin Grubu</label>
+                          <input type="text" value={heroData.highlightText} onChange={(e) => setHeroData({...heroData, highlightText: e.target.value})} className="w-full px-4 py-2 bg-gray-100 dark:bg-slate-800/60 border border-gray-300 dark:border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none"/>
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-400 mb-1.5">Ana Başlık (H1)</label>
-                        <input type="text" value={heroData.title} onChange={(e) => setHeroData({...heroData, title: e.target.value})} className="w-full px-4 py-2 bg-slate-800/60 border border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none"/>
+                        <label className="block text-xs font-semibold text-gray-600 dark:text-slate-400 mb-1.5">Ana Başlık (H1)</label>
+                        <input type="text" value={heroData.title} onChange={(e) => setHeroData({...heroData, title: e.target.value})} className="w-full px-4 py-2 bg-gray-100 dark:bg-slate-800/60 border border-gray-300 dark:border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none"/>
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-400 mb-1.5">Spot Açıklama Paragrafı</label>
-                        <textarea value={heroData.description} onChange={(e) => setHeroData({...heroData, description: e.target.value})} rows={3} className="w-full px-4 py-2 bg-slate-800/60 border border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none resize-none"/>
+                        <label className="block text-xs font-semibold text-gray-600 dark:text-slate-400 mb-1.5">Spot Açıklama Paragrafı</label>
+                        <textarea value={heroData.description} onChange={(e) => setHeroData({...heroData, description: e.target.value})} rows={3} className="w-full px-4 py-2 bg-gray-100 dark:bg-slate-800/60 border border-gray-300 dark:border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none resize-none"/>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Aksiyon Butonu (Primary)</label>
-                          <input type="text" value={heroData.primaryButtonText} onChange={(e) => setHeroData({...heroData, primaryButtonText: e.target.value})} className="w-full px-4 py-2 bg-slate-800/60 border border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none"/>
+                          <label className="block text-xs font-semibold text-gray-600 dark:text-slate-400 mb-1.5">Aksiyon Butonu (Primary)</label>
+                          <input type="text" value={heroData.primaryButtonText} onChange={(e) => setHeroData({...heroData, primaryButtonText: e.target.value})} className="w-full px-4 py-2 bg-gray-100 dark:bg-slate-800/60 border border-gray-300 dark:border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none"/>
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-slate-400 mb-1.5">İkincil Buton (Secondary)</label>
-                          <input type="text" value={heroData.secondaryButtonText} onChange={(e) => setHeroData({...heroData, secondaryButtonText: e.target.value})} className="w-full px-4 py-2 bg-slate-800/60 border border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none"/>
+                          <label className="block text-xs font-semibold text-gray-600 dark:text-slate-400 mb-1.5">İkincil Buton (Secondary)</label>
+                          <input type="text" value={heroData.secondaryButtonText} onChange={(e) => setHeroData({...heroData, secondaryButtonText: e.target.value})} className="w-full px-4 py-2 bg-gray-100 dark:bg-slate-800/60 border border-gray-300 dark:border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none"/>
                         </div>
                       </div>
                     </div>
 
-                    <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
-                      <h3 className="text-sm font-bold text-slate-300 mb-4 tracking-wide">Sayaç & İstatistik Ayarları</h3>
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6">
+                      <h3 className="text-sm font-bold text-gray-700 dark:text-slate-300 mb-4 tracking-wide">Sayaç & İstatistik Ayarları</h3>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {heroData.stats.map((stat, index) => (
-                          <div key={index} className="bg-slate-800/30 p-3.5 rounded-xl border border-slate-800 flex gap-3">
+                          <div key={index} className="bg-slate-800/30 p-3.5 rounded-xl border border-gray-200 dark:border-slate-800 flex gap-3">
                             <div className="flex-1">
-                              <label className="block text-[11px] text-slate-500 mb-1">Metrik/Veri</label>
+                              <label className="block text-[11px] text-gray-500 dark:text-slate-500 mb-1">Metrik/Veri</label>
                               <input type="text" value={stat.number} onChange={(e) => {
                                 const newStats = [...heroData.stats];
                                 newStats[index].number = e.target.value;
                                 setHeroData({...heroData, stats: newStats});
-                              }} className="w-full px-3 py-1.5 bg-slate-950 border border-slate-700/70 rounded-lg text-sm font-bold text-indigo-400"/>
+                              }} className="w-full px-3 py-1.5 bg-gray-50 dark:bg-slate-950 border border-slate-700/70 rounded-lg text-sm font-bold text-indigo-600 dark:text-indigo-400"/>
                             </div>
                             <div className="flex-[2]">
-                              <label className="block text-[11px] text-slate-500 mb-1">Açıklama Etiketi</label>
+                              <label className="block text-[11px] text-gray-500 dark:text-slate-500 mb-1">Açıklama Etiketi</label>
                               <input type="text" value={stat.label} onChange={(e) => {
                                 const newStats = [...heroData.stats];
                                 newStats[index].label = e.target.value;
                                 setHeroData({...heroData, stats: newStats});
-                              }} className="w-full px-3 py-1.5 bg-slate-950 border border-slate-700/70 rounded-lg text-sm text-slate-300"/>
+                              }} className="w-full px-3 py-1.5 bg-gray-50 dark:bg-slate-950 border border-slate-700/70 rounded-lg text-sm text-gray-700 dark:text-slate-300"/>
                             </div>
                           </div>
                         ))}
@@ -442,7 +467,7 @@ const AdminSettings = () => {
 
                       </div>
 
-                      <button type="button" onClick={addCategory} disabled={!categoryInput?.name?.trim()} className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:from-gray-300 disabled:to-gray-300 dark:disabled:from-slate-800 dark:disabled:to-slate-800 text-white font-bold text-sm rounded-xl shadow-md transition-all transform active:scale-95 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2">
+                      <button type="button" onClick={addCategory} disabled={!categoryInput?.name?.trim()} className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:from-gray-300 disabled:to-gray-300 dark:disabled:from-slate-800 dark:disabled:to-slate-800 text-gray-900 dark:text-white font-bold text-sm rounded-xl shadow-md transition-all transform active:scale-95 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2">
                         <Plus size={16} /> Kategori Listesine Ekle
                       </button>
 

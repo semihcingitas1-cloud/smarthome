@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
+import SupportChat from '../../components/SupportChat';
+
 import { Search, BookOpen, Zap, Wifi, Shield, Smartphone, Settings, ChevronRight, ArrowRight, CheckCircle, MessageCircle, Mail, Phone, Clock, Star, Cpu, Layers, Play, ChevronDown, Home, Lock, Thermometer, Bell, HelpCircle, FileText, Video, Users, Award, TrendingUp, AlertCircle, LifeBuoy, ExternalLink, X } from 'lucide-react';
 
 const Help = () => {
@@ -9,6 +11,7 @@ const Help = () => {
   const [activeCategory, setActiveCategory] = useState(null);
   const [activeArticle, setActiveArticle] = useState(null);
   const [scrollY, setScrollY] = useState(0);
+  const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {
 
@@ -133,6 +136,7 @@ const Help = () => {
       badge: 'Çevrimiçi',
       badgeColor: 'bg-green-500/20 text-green-600 dark:text-green-400',
       action: 'Sohbeti Başlat',
+      onClick: () => setChatOpen(true),
       gradient: 'from-blue-500/5 dark:from-blue-500/10 to-transparent',
       border: 'border-blue-500/20 hover:border-blue-500/50',
     },
@@ -143,6 +147,7 @@ const Help = () => {
       badge: '< 24 saat',
       badgeColor: 'bg-purple-500/20 text-purple-600 dark:text-purple-400',
       action: 'E-posta Gönder',
+      onClick: () => { window.location.href = 'mailto:destek@typushome.com'; },
       gradient: 'from-purple-500/5 dark:from-purple-500/10 to-transparent',
       border: 'border-purple-500/20 hover:border-purple-500/50',
     },
@@ -153,6 +158,7 @@ const Help = () => {
       badge: 'Pro & Kurumsal',
       badgeColor: 'bg-orange-500/20 text-orange-600 dark:text-orange-400',
       action: 'Numarayı Gör',
+      onClick: () => { window.location.href = 'tel:+905511335410'; },
       gradient: 'from-green-500/5 dark:from-green-500/10 to-transparent',
       border: 'border-green-500/20 hover:border-green-500/50',
     },
@@ -392,7 +398,7 @@ const Help = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
 
-            {supportChannels.map((channel, i) => ( <div key={i} className={`bg-white/60 dark:bg-transparent bg-gradient-to-br ${channel.gradient} backdrop-blur-sm border ${channel.border} dark:border-opacity-100 p-8 rounded-3xl transition-all group cursor-pointer shadow-sm dark:shadow-none duration-300 hover:scale-105`}>
+            {supportChannels.map((channel, i) => ( <div key={i} role="button" tabIndex={0} onClick={channel.onClick} onKeyDown={(e) => { if (e.key === 'Enter') channel.onClick?.(); }} className={`bg-white/60 dark:bg-transparent bg-gradient-to-br ${channel.gradient} backdrop-blur-sm border ${channel.border} dark:border-opacity-100 p-8 rounded-3xl transition-all group cursor-pointer shadow-sm dark:shadow-none duration-300 hover:scale-105`}>
 
               <div className="bg-slate-200/50 dark:bg-slate-800/50 w-16 h-16 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all duration-200">{channel.icon}</div>
 
@@ -533,6 +539,8 @@ const Help = () => {
         </div>
 
       </section>
+
+      <SupportChat open={chatOpen} onClose={() => setChatOpen(false)} />
 
     </div>
   );

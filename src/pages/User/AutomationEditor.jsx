@@ -276,7 +276,7 @@ const useItemList = (initial = []) => {
 
 const ItemCard = ({ icon, color, title, subtitle, locked, invalid, muted, expanded, onToggle, onDelete, onMoveUp, onMoveDown, children }) => (
 
-  <div className={`rounded-2xl border bg-slate-800/50 transition-all ${invalid && !expanded ? 'border-red-500/70' : expanded ? 'border-slate-600' : 'border-slate-700'}`}>
+  <div className={`rounded-2xl border bg-gray-50 dark:bg-slate-800/50 transition-all ${invalid && !expanded ? 'border-red-500/70' : expanded ? 'border-gray-400 dark:border-slate-600' : 'border-gray-300 dark:border-slate-700'}`}>
 
     <div className="flex items-center gap-1 p-4">
 
@@ -285,30 +285,30 @@ const ItemCard = ({ icon, color, title, subtitle, locked, invalid, muted, expand
         <IconBox icon={icon} color={color} size="w-10 h-10" iconSize={18} />
 
         <div className="min-w-0">
-          <p className="font-bold text-white break-words">{title}</p>
-          {subtitle ? <p className="text-xs text-slate-500 mt-0.5 truncate">{subtitle}</p> : null}
-          {locked ? <p className="text-[11px] text-amber-400 mt-0.5">Burada düzenlenemiyor · olduğu gibi korunur</p> : null}
-          {invalid && !locked ? <p className="text-[11px] text-red-400 mt-0.5">Eksik bilgi var</p> : null}
+          <p className="font-bold text-gray-900 dark:text-white break-words">{title}</p>
+          {subtitle ? <p className="text-xs text-gray-500 dark:text-slate-500 mt-0.5 truncate">{subtitle}</p> : null}
+          {locked ? <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5">Burada düzenlenemiyor · olduğu gibi korunur</p> : null}
+          {invalid && !locked ? <p className="text-[11px] text-red-600 dark:text-red-400 mt-0.5">Eksik bilgi var</p> : null}
         </div>
 
       </button>
 
       {!locked && (
-        <button type="button" onClick={onToggle} className="p-2 text-slate-500 hover:text-white rounded-lg">
+        <button type="button" onClick={onToggle} className="p-2 text-gray-500 dark:text-slate-500 hover:text-gray-900 dark:hover:text-white rounded-lg">
           <ChevronDown size={16} className={`transition-transform ${expanded ? 'rotate-180' : ''}`} />
         </button>
       )}
 
-      {onMoveUp && <button type="button" onClick={onMoveUp} title="Yukarı taşı" className="p-2 text-slate-500 hover:text-white rounded-lg"><ArrowUp size={16} /></button>}
-      {onMoveDown && <button type="button" onClick={onMoveDown} title="Aşağı taşı" className="p-2 text-slate-500 hover:text-white rounded-lg"><ArrowDown size={16} /></button>}
+      {onMoveUp && <button type="button" onClick={onMoveUp} title="Yukarı taşı" className="p-2 text-gray-500 dark:text-slate-500 hover:text-gray-900 dark:hover:text-white rounded-lg"><ArrowUp size={16} /></button>}
+      {onMoveDown && <button type="button" onClick={onMoveDown} title="Aşağı taşı" className="p-2 text-gray-500 dark:text-slate-500 hover:text-gray-900 dark:hover:text-white rounded-lg"><ArrowDown size={16} /></button>}
 
-      <button type="button" onClick={onDelete} title="Sil" className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all">
+      <button type="button" onClick={onDelete} title="Sil" className="p-2 text-gray-500 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all">
         <Trash2 size={16} />
       </button>
 
     </div>
 
-    {expanded && !locked ? <div className="px-5 pb-5 pt-4 border-t border-slate-700/60">{children}</div> : null}
+    {expanded && !locked ? <div className="px-5 pb-5 pt-4 border-t border-gray-200 dark:border-slate-700/60">{children}</div> : null}
 
   </div>
 );
@@ -322,7 +322,7 @@ const AddButtons = ({ options, onAdd }) => (
         type="button"
         onClick={() => onAdd(id)}
         disabled={disabled}
-        className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-dashed text-sm font-bold hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+        className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-dashed text-sm font-bold hover:bg-gray-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
         style={{ borderColor: color, color }}
       >
         <Plus size={14} />
@@ -593,8 +593,8 @@ const AutomationEditor = ({ automationId, homeId, devices, members: homeMembers,
       <div className="flex justify-between items-center px-8 pt-7 pb-4">
 
         <div>
-          <h3 className="text-2xl font-bold text-white">{isEdit ? 'Otomasyonu düzenle' : 'Yeni Otomasyon'}</h3>
-          <p className="text-sm text-slate-400 mt-1">Adım {step}/{LAST_STEP} · {STEP_TITLES[step]}</p>
+          <h3 className="text-2xl font-bold text-gray-900 dark:text-white">{isEdit ? 'Otomasyonu düzenle' : 'Yeni Otomasyon'}</h3>
+          <p className="text-sm text-gray-600 dark:text-slate-400 mt-1">Adım {step}/{LAST_STEP} · {STEP_TITLES[step]}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -603,7 +603,7 @@ const AutomationEditor = ({ automationId, homeId, devices, members: homeMembers,
               {saving ? <Spinner size={16} /> : <Check size={16} />} Kaydet
             </button>
           )}
-          <button type="button" onClick={requestClose} className="p-2 hover:bg-slate-800 rounded-xl transition-all text-slate-400 hover:text-white">
+          <button type="button" onClick={requestClose} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-all text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white">
             <X size={20} />
           </button>
         </div>
@@ -611,11 +611,11 @@ const AutomationEditor = ({ automationId, homeId, devices, members: homeMembers,
       </div>
 
       {/* İLERLEME (ziyaret edilen adımlara tıklanarak geçilir) */}
-      <div className="grid grid-cols-5 gap-2 px-8 pb-4 border-b border-slate-800">
+      <div className="grid grid-cols-5 gap-2 px-8 pb-4 border-b border-gray-200 dark:border-slate-800">
         {[1, 2, 3, 4, 5].map(i => (
           <button key={i} type="button" onClick={() => i <= maxStep && goTo(i)} disabled={i > maxStep} className="text-left disabled:cursor-not-allowed group">
-            <div className={`h-2 rounded-full transition-all ${i <= step ? 'bg-blue-500' : i <= maxStep ? 'bg-blue-500/30' : 'bg-slate-800'}`} />
-            <p className={`hidden md:block text-[11px] font-bold mt-1.5 truncate ${i === step ? 'text-blue-400' : i <= maxStep ? 'text-slate-400 group-hover:text-slate-200' : 'text-slate-600'}`}>{STEP_TITLES[i]}</p>
+            <div className={`h-2 rounded-full transition-all ${i <= step ? 'bg-blue-500' : i <= maxStep ? 'bg-blue-500/30' : 'bg-gray-100 dark:bg-slate-800'}`} />
+            <p className={`hidden md:block text-[11px] font-bold mt-1.5 truncate ${i === step ? 'text-blue-600 dark:text-blue-400' : i <= maxStep ? 'text-gray-600 dark:text-slate-400 group-hover:text-gray-800 dark:group-hover:text-slate-200' : 'text-gray-400 dark:text-slate-600'}`}>{STEP_TITLES[i]}</p>
           </button>
         ))}
       </div>
@@ -637,24 +637,24 @@ const AutomationEditor = ({ automationId, homeId, devices, members: homeMembers,
               <div className="space-y-6">
 
                 <div>
-                  <label className="block text-sm font-bold text-slate-300 mb-2">Otomasyon Adı *</label>
+                  <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Otomasyon Adı *</label>
                   <input
                     autoFocus={!isEdit}
                     placeholder="örn: Sabah Rutini"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && nameOk) goTo(2); }}
-                    className="w-full p-4 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    className="w-full p-4 rounded-xl bg-gray-100 dark:bg-slate-800 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-slate-300 mb-3">Renk</label>
+                  <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-3">Renk</label>
                   <div className="flex gap-3 flex-wrap">
                     {GRADIENT_PRESETS.map((preset, i) => {
                       const active = Array.isArray(color) && color.join() === preset.join();
                       return (
-                        <button key={i} type="button" onClick={() => setColor(preset)} className={`w-12 h-12 rounded-xl flex items-center justify-center text-white transition-all ${active ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900' : 'hover:scale-105'}`} style={gradientStyle(preset)}>
+                        <button key={i} type="button" onClick={() => setColor(preset)} className={`w-12 h-12 rounded-xl flex items-center justify-center text-white transition-all ${active ? 'ring-2 ring-gray-900 dark:ring-white ring-offset-2 ring-offset-white dark:ring-offset-slate-900' : 'hover:scale-105'}`} style={gradientStyle(preset)}>
                           {active && <Check size={18} strokeWidth={3} />}
                         </button>
                       );
@@ -671,8 +671,8 @@ const AutomationEditor = ({ automationId, homeId, devices, members: homeMembers,
               <div>
 
                 <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 mb-5">
-                  <p className="text-sm text-blue-400 font-bold">Tetikleyiciler</p>
-                  <p className="text-xs text-slate-400 mt-1">Otomasyon ne zaman çalışsın?{triggers.items.length > 1 ? ' Bunlardan herhangi biri gerçekleşince çalışır.' : ''}</p>
+                  <p className="text-sm text-blue-600 dark:text-blue-400 font-bold">Tetikleyiciler</p>
+                  <p className="text-xs text-gray-600 dark:text-slate-400 mt-1">Otomasyon ne zaman çalışsın?{triggers.items.length > 1 ? ' Bunlardan herhangi biri gerçekleşince çalışır.' : ''}</p>
                 </div>
 
                 {renderItems(triggers, {
@@ -696,8 +696,8 @@ const AutomationEditor = ({ automationId, homeId, devices, members: homeMembers,
               <div>
 
                 <div className="bg-sky-500/10 border border-sky-500/20 rounded-xl p-4 mb-5">
-                  <p className="text-sm text-sky-400 font-bold">Koşullar (opsiyonel)</p>
-                  <p className="text-xs text-slate-400 mt-1">Tetiklendiğinde otomasyonun gerçekten çalışması için sağlanması gerekenler. Koşul yoksa her tetiklendiğinde çalışır.</p>
+                  <p className="text-sm text-sky-600 dark:text-sky-400 font-bold">Koşullar (opsiyonel)</p>
+                  <p className="text-xs text-gray-600 dark:text-slate-400 mt-1">Tetiklendiğinde otomasyonun gerçekten çalışması için sağlanması gerekenler. Koşul yoksa her tetiklendiğinde çalışır.</p>
                 </div>
 
                 {conditions.items.length > 1 && (
@@ -725,8 +725,8 @@ const AutomationEditor = ({ automationId, homeId, devices, members: homeMembers,
               <div>
 
                 <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-4 mb-5">
-                  <p className="text-sm text-green-400 font-bold">Aksiyonlar</p>
-                  <p className="text-xs text-slate-400 mt-1">Otomasyon çalışınca ne olsun? Aksiyonlar yukarıdan aşağıya sırayla çalışır; araya bekleme ekleyebilirsin.</p>
+                  <p className="text-sm text-green-600 dark:text-green-400 font-bold">Aksiyonlar</p>
+                  <p className="text-xs text-gray-600 dark:text-slate-400 mt-1">Otomasyon çalışınca ne olsun? Aksiyonlar yukarıdan aşağıya sırayla çalışır; araya bekleme ekleyebilirsin.</p>
                 </div>
 
                 {renderItems(actions, {
@@ -781,17 +781,17 @@ const AutomationEditor = ({ automationId, homeId, devices, members: homeMembers,
                 <div className="grid md:grid-cols-2 gap-6">
 
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Çalışma modu</p>
-                    <div className="bg-slate-800/50 border border-slate-700 rounded-2xl overflow-hidden">
+                    <p className="text-xs font-bold text-gray-500 dark:text-slate-500 uppercase tracking-wider mb-3">Çalışma modu</p>
+                    <div className="bg-gray-50 dark:bg-slate-800/50 border border-gray-300 dark:border-slate-700 rounded-2xl overflow-hidden">
                       {RUN_MODES.map((m) => {
                         const active = runMode === m.id;
                         return (
-                          <button key={m.id} type="button" onClick={() => setRunMode(m.id)} className="w-full flex items-center gap-3 px-4 py-3.5 text-left border-b border-slate-700/60 last:border-b-0 hover:bg-slate-800/60 transition-all">
+                          <button key={m.id} type="button" onClick={() => setRunMode(m.id)} className="w-full flex items-center gap-3 px-4 py-3.5 text-left border-b border-gray-200 dark:border-slate-700/60 last:border-b-0 hover:bg-gray-100 dark:hover:bg-slate-800/60 transition-all">
                             <div className="flex-1">
-                              <p className={`text-sm font-bold ${active ? 'text-blue-400' : 'text-white'}`}>{m.label}</p>
-                              <p className="text-xs text-slate-500 mt-0.5">{m.desc}</p>
+                              <p className={`text-sm font-bold ${active ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-white'}`}>{m.label}</p>
+                              <p className="text-xs text-gray-500 dark:text-slate-500 mt-0.5">{m.desc}</p>
                             </div>
-                            {active && <Check size={18} className="text-blue-400" strokeWidth={3} />}
+                            {active && <Check size={18} className="text-blue-600 dark:text-blue-400" strokeWidth={3} />}
                           </button>
                         );
                       })}
@@ -799,8 +799,8 @@ const AutomationEditor = ({ automationId, homeId, devices, members: homeMembers,
                   </div>
 
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Tekrar çalışmadan önce bekle</p>
-                    <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-4">
+                    <p className="text-xs font-bold text-gray-500 dark:text-slate-500 uppercase tracking-wider mb-3">Tekrar çalışmadan önce bekle</p>
+                    <div className="bg-gray-50 dark:bg-slate-800/50 border border-gray-300 dark:border-slate-700 rounded-2xl p-4">
                       <DurationPicker value={cooldown} onChange={setCooldown} presets={[0, 60, 300, 900, 3600]} />
                       <Hint>Bu süre dolmadan gelen tetiklenmeler atlanır. Sık tetiklenen sensörlerde bildirim yağmurunu önler.</Hint>
                     </div>
@@ -810,12 +810,12 @@ const AutomationEditor = ({ automationId, homeId, devices, members: homeMembers,
 
                 {lockedCount > 0 && (
                   <div className="flex gap-3 bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4">
-                    <AlertTriangle size={18} className="text-amber-400 flex-shrink-0" />
-                    <p className="text-xs text-amber-300 leading-relaxed">Bu otomasyonda burada düzenlenemeyen {lockedCount} öğe var. Kaydettiğinde olduğu gibi korunurlar.</p>
+                    <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
+                    <p className="text-xs text-amber-700 dark:text-amber-300 leading-relaxed">Bu otomasyonda burada düzenlenemeyen {lockedCount} öğe var. Kaydettiğinde olduğu gibi korunurlar.</p>
                   </div>
                 )}
 
-                {!allValid && <p className="text-xs text-red-400">Eksik bilgi olan adımlar var. Kırmızı çerçeveli kartları tamamla.</p>}
+                {!allValid && <p className="text-xs text-red-600 dark:text-red-400">Eksik bilgi olan adımlar var. Kırmızı çerçeveli kartları tamamla.</p>}
 
                 <SimulationPanel buildDraft={buildDraft} triggerItems={triggers.items} devices={devices} enabled={allValid} />
 
@@ -828,10 +828,10 @@ const AutomationEditor = ({ automationId, homeId, devices, members: homeMembers,
       </div>
 
       {/* ALT DÜĞMELER */}
-      <div className="flex justify-between items-center px-8 py-5 border-t border-slate-800">
+      <div className="flex justify-between items-center px-8 py-5 border-t border-gray-200 dark:border-slate-800">
 
         {step > 1 ? (
-          <button type="button" onClick={() => goTo(step - 1)} className="flex items-center gap-1 px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition-all font-bold">
+          <button type="button" onClick={() => goTo(step - 1)} className="flex items-center gap-1 px-6 py-3 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-900 dark:text-white rounded-xl transition-all font-bold">
             <ChevronLeft size={18} /> Geri
           </button>
         ) : <span />}

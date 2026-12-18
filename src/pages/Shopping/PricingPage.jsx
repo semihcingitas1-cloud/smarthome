@@ -1,7 +1,29 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { CheckCircle, X, Zap, Shield, Users, Star, ArrowRight, CreditCard, Lock, Clock, Gift, Sparkles, Crown, Home, Building2, Briefcase, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+
+import { getPublicPlansApi } from '../../services/adminApi';
+
+// Admin "Finans / Lisans" sayfasında tanımlanan paketler → bu sayfanın kart biçimi
+const SERVER_ICONS = { home: Home, zap: Zap, shield: Shield };
+const SERVER_COLORS = ['from-gray-600 to-gray-800', 'from-blue-600 to-purple-600', 'from-purple-600 to-pink-600'];
+const toPricingPlan = (p, i) => ({
+  id: p._id,
+  name: p.name,
+  icon: SERVER_ICONS[p.icon] ?? Home,
+  price: p.price || 0,
+  period: !p.price ? '' : p.period === 'yearly' ? '/yıl' : p.period === 'lifetime' ? '' : '/ay',
+  description: '',
+  popular: !!p.popular,
+  color: SERVER_COLORS[i % SERVER_COLORS.length],
+  features: (p.features ?? []).filter((f) => f.included).map((f) => f.name),
+  buttonText: p.price ? 'Satın Al' : 'Başla',
+  limits: {
+    devices: p.maxDevices ? `${p.maxDevices} Cihaz` : 'Sınırsız',
+    locations: p.maxHomes ? `${p.maxHomes} Lokasyon` : 'Sınırsız',
+  },
+});
 
 const PricingPage = () => {
 
@@ -9,6 +31,11 @@ const PricingPage = () => {
 
   const [billingCycle, setBillingCycle] = useState('monthly');
   const [selectedPlan, setSelectedPlan] = useState(null);
+  const [serverPlans, setServerPlans] = useState(null);
+
+  useEffect(() => {
+    getPublicPlansApi().then(setServerPlans).catch(() => setServerPlans(null));
+  }, []);
 
   const pricingPlans = [
     {
@@ -175,7 +202,7 @@ const PricingPage = () => {
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
 
-            {pricingPlans.map((plan) => ( <div key={plan.id} className={`relative bg-white dark:bg-slate-900 border rounded-3xl p-8 transition-all duration-500 hover:scale-105 ${plan.popular ? 'border-blue-500 shadow-2xl shadow-blue-500/20 dark:shadow-blue-500/20' : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700 shadow-lg dark:shadow-none'}`}>
+            {(serverPlans?.length ? serverPlans.map(toPricingPlan) : pricingPlans).map((plan) => ( <div key={plan.id} className={`relative bg-white dark:bg-slate-900 border rounded-3xl p-8 transition-all duration-500 hover:scale-105 ${plan.popular ? 'border-blue-500 shadow-2xl shadow-blue-500/20 dark:shadow-blue-500/20' : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700 shadow-lg dark:shadow-none'}`}>
 
               {plan.popular && ( <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-2 rounded-full text-sm font-bold shadow-lg flex items-center gap-2">
                 <Crown size={16} />
@@ -259,6 +286,7 @@ const PricingPage = () => {
 
       </section>
 
+      {!serverPlans?.length && (
       <section className="pb-24 px-6 bg-white dark:bg-slate-900/30">
 
         <div className="max-w-7xl mx-auto py-16">
@@ -320,6 +348,7 @@ const PricingPage = () => {
         </div>
 
       </section>
+      )}
 
       <section className="pb-24 px-6">
 

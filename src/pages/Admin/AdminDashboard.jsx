@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { getAllUsers } from "../../redux/admin/adminUserSlice";
 import { getServerMetrics } from "../../redux/admin/adminCloudeSettings";
+import { getAdminStatsApi, apiMessage } from "../../services/adminApi";
 
 import AdminSidebar from '../../layout/AdminSidebar';
 
@@ -35,22 +36,52 @@ const AdminDashboard = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
+  const [summary, setSummary] = useState(null);
+  const [summaryError, setSummaryError] = useState(null);
+
+  useEffect(() => {
+    getAdminStatsApi()
+      .then((d) => { setSummary(d); setSummaryError(null); })
+      .catch((e) => setSummaryError(e?.response?.status === 404 ? 'Sunucuda /admin/stats yok: güncel sunucu dosyalarını yükle.' : apiMessage(e, 'Özet alınamadı.')));
+  }, []);
+
+  // Bu ay / geçen ay farkı: "+12.5%"
+  const changeOf = (now, prev) => {
+    if (now == null || prev == null) return { change: '—', isIncrease: true };
+    if (!prev) return { change: now ? 'Yeni' : '—', isIncrease: true };
+    const pct = ((now - prev) / prev) * 100;
+    return { change: `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`, isIncrease: pct >= 0 };
+  };
+
+  const formatMoney = (v) => {
+    if (v == null) return '—';
+    if (v >= 1000000) return `₺${(v / 1000000).toFixed(1)}M`;
+    if (v >= 1000) return `₺${(v / 1000).toFixed(1)}K`;
+    return `₺${Math.round(v)}`;
+  };
+
+  const formatUptime = (sec) => {
+    if (sec == null) return '—';
+    const d = Math.floor(sec / 86400);
+    const h = Math.floor((sec % 86400) / 3600);
+    return d ? `${d} gün ${h} sa` : `${h} sa ${Math.floor((sec % 3600) / 60)} dk`;
+  };
+
   const stats = [
 
     {
       id: 1,
       title: 'Toplam Kullanıcı',
-      value: '2',
-      change: '+15.2%',
-      isIncrease: true,
+      value: summary ? summary.users.total.toLocaleString('tr-TR') : '—',
+      ...(summary ? { ...changeOf(summary.users.thisMonth, summary.users.lastMonth), change: `Bu ay +${summary.users.thisMonth}` } : { change: '—', isIncrease: true }),
       icon: <Users size={24} className="text-white" />,
       color: 'from-blue-500 to-blue-300'
     },
     {
       id: 2,
       title: 'Aktif Cihazlar',
-      value: '8',
-      change: '+5.4%',
+      value: summary ? `${summary.devices.online} / ${summary.devices.total}` : '—',
+      change: summary && summary.devices.total ? `%${Math.round((summary.devices.online / summary.devices.total) * 100)} online` : '—',
       isIncrease: true,
       icon: <Server size={24} className="text-white" />,
       color: 'from-blue-500 to-blue-300'
@@ -58,18 +89,17 @@ const AdminDashboard = () => {
     {
       id: 3,
       title: 'Aylık Gelir',
-      value: '₺145.2K',
-      change: '-2.1%',
-      isIncrease: false,
+      value: summary ? formatMoney(summary.revenue.thisMonth) : '—',
+      ...(summary ? changeOf(summary.revenue.thisMonth, summary.revenue.lastMonth) : { change: '—', isIncrease: true }),
       icon: <CreditCard size={24} className="text-white" />,
       color: 'from-emerald-500 to-teal-500'
     },
     {
       id: 4,
-      title: 'Sistem Durumu',
-      value: '%99.9',
-      change: 'Sorunsuz',
-      isIncrease: true,
+      title: 'Sunucu Çalışma Süresi',
+      value: summary ? formatUptime(summary.uptimeSeconds) : '—',
+      change: summary ? (summary.pendingOrders ? `${summary.pendingOrders} bekleyen sipariş` : 'Sorunsuz') : '—',
+      isIncrease: !summary?.pendingOrders,
       icon: <Activity size={24} className="text-white" />,
       color: 'from-purple-500 to-pink-500'
     }
@@ -132,6 +162,7 @@ const AdminDashboard = () => {
 
               <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">Dashboard Özeti</h1>
               <p className="text-gray-500 dark:text-slate-400 mt-1 font-medium">Sisteminizin genel durumu ve istatistiklerine hoş geldiniz.</p>
+              {summaryError && <p className="mt-2 text-xs font-semibold text-red-600 dark:text-red-400">{summaryError}</p>}
 
             </div>
             
@@ -209,13 +240,13 @@ const AdminDashboard = () => {
 
                   <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
 
-                    {users.map((user) => ( <tr key={user._id ?? user.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors group">
+                    {[...(users ?? [])].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 6).map((user) => ( <tr key={user._id ?? user.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors group">
 
                       <td className="py-4">
 
                         <div className="flex items-center gap-3">
 
-                          <div className="w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm">{user.name.charAt(0)}</div>
+                          <div className="w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm">{(user.name || "?").charAt(0).toUpperCase()}</div>
 
                           <div>
 
@@ -228,11 +259,11 @@ const AdminDashboard = () => {
 
                       </td>
 
-                      <td className="py-4 text-sm font-semibold text-gray-700 dark:text-slate-300">{user.plan}</td>
+                      <td className="py-4 text-sm font-semibold text-gray-700 dark:text-slate-300">{({ standard: "Standart", vip: "VIP", b2b: "Kurumsal", dealer: "Bayi", employee: "Çalışan" })[user.segment] ?? "Standart"}</td>
 
                       <td className="py-4">
 
-                        <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full ${user.role === 'user' ? 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400' : user.role === 'Admin' ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-gray-100 text-gray-700 dark:bg-slate-800 dark:text-slate-400'}`}>
+                        <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full ${user.role === 'user' ? 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400' : user.role === 'admin' ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-gray-100 text-gray-700 dark:bg-slate-800 dark:text-slate-400'}`}>
 
                           {user.role === 'user' ? <User size={12} /> : user.role === 'admin' ? <Shield size={12} /> : <CheckCircle2 size={12} />}
                           {user.role}
