@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { logoutUser } from '../redux/userSlice'; 
 
-import { LayoutDashboard, Users, Server, Activity, Settings, LogOut, CreditCard, ShoppingBag, QrCode, Upload, MessageSquare } from "lucide-react";
+import { LayoutDashboard, Users, Server, Activity, Settings, LogOut, CreditCard, ShoppingBag, QrCode, Upload, MessageSquare, FileText } from "lucide-react";
 
 const AdminSidebar = () => {
 
@@ -19,6 +19,7 @@ const AdminSidebar = () => {
     { name: 'Kullanıcılar', path: '/admin/users', icon: <Users size={25} /> },
     { name: 'Sistem & Cihazlar', path: '/admin/devices', icon: <Server size={25} /> },
     { name: 'Mesajlar', path: '/admin/message', icon: <MessageSquare size={25} /> },
+    { name: 'Editör Raporları', path: '/admin/editor-reports', icon: <FileText size={25} /> },
     { name: 'Finans / Lisans', path: '/admin/billing', icon: <CreditCard size={25} /> },
     { name: 'Sistem Logları', path: '/admin/logs', icon: <Activity size={25} /> },
     { name: 'Firmware', path: '/admin/firmware', icon: <Upload size={25} /> },

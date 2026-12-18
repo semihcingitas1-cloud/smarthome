@@ -45,3 +45,31 @@ export const deletePlanApi = (id) => request('delete', `/admin/plans/${id}`);
 // ── Site içeriği ──
 export const getSiteSettingsApi = async () => (await request('get', '/site-settings')).settings ?? {};
 export const updateSiteSettingsApi = async (settings) => (await request('put', '/admin/site-settings', { body: settings })).settings;
+
+// ── Editör paneli (sunucu: routes/editorPanel.js) ──
+export const getEditorOverviewApi = () => request('get', '/editor/overview');
+export const getEditorBadgesApi = () => request('get', '/editor/badges');
+
+export const getEditorCouponsApi = async () => (await request('get', '/editor/coupons')).coupons ?? [];
+export const createEditorCouponApi = async (coupon) => (await request('post', '/editor/coupons', { body: coupon })).coupon;
+export const toggleEditorCouponApi = async (id, isActive) => (await request('patch', `/editor/coupons/${id}`, { body: { isActive } })).coupon;
+
+export const getEditorCustomersApi = (params) => request('get', '/editor/customers', { params });
+export const getEditorCustomerApi = async (id) => (await request('get', `/editor/customers/${id}`)).customer;
+export const saveEditorCustomerNoteApi = (id, note) => request('put', `/editor/customers/${id}/note`, { body: { note } });
+
+export const getEditorTicketsApi = (params) => request('get', '/editor/support/tickets', { params });
+export const getEditorTicketApi = async (id) => (await request('get', `/editor/support/tickets/${id}`)).ticket;
+export const replyEditorTicketApi = async (id, text) => (await request('post', `/editor/support/tickets/${id}/reply`, { body: { text } })).ticket;
+export const updateEditorTicketApi = async (id, changes) => (await request('patch', `/editor/support/tickets/${id}`, { body: changes })).ticket;
+
+export const getMyEditorReportsApi = () => request('get', '/editor/reports');
+export const saveMyEditorReportApi = async (weekStart, report) => (await request('put', `/editor/reports/${weekStart}`, { body: report })).report;
+export const getEditorReportsAdminApi = (params) => request('get', '/admin/editor-reports', { params });
+export const reviewEditorReportApi = async (id, status, adminNote) => (await request('patch', `/admin/editor-reports/${id}`, { body: { status, adminNote } })).report;
+
+// ── Destek talepleri (kullanıcı) ──
+export const getMyTicketsApi = () => request('get', '/support/tickets');
+export const createMyTicketApi = async (ticket) => (await request('post', '/support/tickets', { body: ticket })).ticket;
+export const getMyTicketApi = async (id) => (await request('get', `/support/tickets/${id}`)).ticket;
+export const sendMyTicketMessageApi = async (id, text) => (await request('post', `/support/tickets/${id}/messages`, { body: { text } })).ticket;

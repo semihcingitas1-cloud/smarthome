@@ -1,12 +1,35 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { logoutUser } from '../redux/userSlice';
+import { getEditorBadgesApi } from '../services/adminApi';
 
 import { LayoutDashboard, MessageSquare, ShoppingBag, Users, ShoppingCart, HeadphonesIcon, BarChart2, LogOut, Bell, QrCode, BookOpen } from 'lucide-react';
 
+// Menü rozetleri sayfalar arasında paylaşılır, dakikada bir yenilenir
+let badgeCache = null;
+let badgeAt = 0;
+const BADGE_TTL = 60000;
+
 const EditorSidebar = () => {
+
+  const [badges, setBadges] = useState(badgeCache);
+
+  useEffect(() => {
+    let alive = true;
+    const refresh = () => {
+      if (document.hidden) return;
+      getEditorBadgesApi()
+        .then((b) => { badgeCache = b; badgeAt = Date.now(); if (alive) setBadges(b); })
+        .catch(() => {});
+    };
+    if (!badgeCache || Date.now() - badgeAt > BADGE_TTL) refresh();
+    const t = setInterval(refresh, BADGE_TTL);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+
+  const badge = (n) => (n > 0 ? (n > 99 ? '99+' : n) : null);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -15,11 +38,11 @@ const EditorSidebar = () => {
   const menuItems = [
 
     { name: 'Dashboard', path: '/editor/dashboard', icon: <LayoutDashboard size={25} />, badge: null },
-    { name: 'Mesajlar', path: '/editor/message', icon: <MessageSquare size={25} /> },
+    { name: 'Mesajlar', path: '/editor/message', icon: <MessageSquare size={25} />, badge: badge(badges?.unreadMessages) },
     { name: 'Ürünler', path: '/editor/products', icon: <ShoppingBag size={25} />, badge: null },
     { name: 'Müşteriler', path: '/editor/customers', icon: <Users size={25} />, badge: null },
-    { name: 'Siparişler', path: '/editor/orders', icon: <ShoppingCart size={25} />, badge: 12 },
-    { name: 'Destek', path: '/editor/support', icon: <HeadphonesIcon size={25} />,  badge: 3 },
+    { name: 'Siparişler', path: '/editor/orders', icon: <ShoppingCart size={25} />, badge: badge(badges?.pendingOrders) },
+    { name: 'Destek', path: '/editor/support', icon: <HeadphonesIcon size={25} />,  badge: badge(badges?.openTickets) },
     { name: 'Raporlar', path: '/editor/reports', icon: <BarChart2 size={25} />, badge: null },
     { name: 'QR Oluşturucu', path: '/editor/qrcode', icon: <QrCode size={25} /> },
     { name: 'Rehberler', path: '/editor/guides', icon: <BookOpen size={25} /> },
@@ -32,7 +55,8 @@ const EditorSidebar = () => {
     navigate('/editor/login');
   };
 
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path) => location.pathname === path
+    || (path === '/editor/products' && /^\/editor\/(addproduct|updateproduct)/.test(location.pathname));
 
   return (
 
