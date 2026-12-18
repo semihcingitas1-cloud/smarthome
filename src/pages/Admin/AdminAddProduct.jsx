@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { createProductWithImages, resetStatus } from '../../redux/productSlice';
+import { createProductWithImages, getAdminProductDetail, updateProduct, resetStatus } from '../../redux/productSlice';
 
 import { Package, Upload, X, Plus, Save, Eye, Sparkles, Tag, DollarSign, Layers, Image as ImageIcon, AlertCircle, Loader2, Info, Trash2, Copy, BarChart3, Box, Palette, Zap, Shield, Truck, Star, Calendar, Hash, FileText, Settings, List, ArrowLeft, ChevronDown, Filter } from 'lucide-react';
 
@@ -25,6 +25,14 @@ const AdminAddProduct = () => {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
+
+  // Aynı sayfa: /admin|/editor/addproduct (yeni) ve /admin|/editor/updateproduct/:id (düzenle)
+  const { id: editId } = useParams();
+  const isEdit = !!editId;
+  const location = useLocation();
+  const listPath = location.pathname.startsWith('/editor') ? '/editor/products' : '/admin/product';
+  const [editLoading, setEditLoading] = useState(isEdit);
+  const [editSaving, setEditSaving] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -67,7 +75,7 @@ const AdminAddProduct = () => {
   const [colorInput, setColorInput] = useState({ name: '', hex: '#000000' });
 
   const { createStatus, createError, newProductId } = useSelector((state) => state.products);
-  const isSaving = createStatus === 'loading';
+  const isSaving = createStatus === 'loading' || editSaving;
 
   const imagesRef = useRef([]);
   useEffect(() => {
@@ -80,22 +88,75 @@ const AdminAddProduct = () => {
 
     return () => {
       dispatch(resetStatus());
-      imagesRef.current.forEach((img) => URL.revokeObjectURL(img.preview));
+      imagesRef.current.forEach((img) => { if (!img.existing) URL.revokeObjectURL(img.preview); });
     };
   }, [dispatch]);
 
   useEffect(() => {
     if (createStatus === 'succeeded' && newProductId) {
       dispatch(resetStatus());
-      navigate('/admin/product');
+      navigate(listPath);
     }
-  }, [createStatus, newProductId, dispatch, navigate]);
+  }, [createStatus, newProductId, dispatch, navigate, listPath]);
 
   useEffect(() => {
     if (createStatus === 'failed') {
       showToast(typeof createError === 'string' ? createError : 'Ürün kaydedilemedi.');
     }
   }, [createStatus, createError]);
+
+  // Düzenleme: ürünü sunucudan alıp forma doldur
+  useEffect(() => {
+    if (!isEdit) return undefined;
+    let alive = true;
+    setEditLoading(true);
+    dispatch(getAdminProductDetail(editId)).unwrap()
+      .then(({ product: p }) => {
+        if (!alive || !p) return;
+        const list = (arr, empty) => (Array.isArray(arr) && arr.length ? arr : [empty]);
+        setFormData((prev) => ({
+          ...prev,
+          name: p.name ?? '',
+          sku: p.sku ?? '',
+          category: p.category ?? '',
+          subcategory: p.subcategory ?? '',
+          brand: p.brand ?? '',
+          price: p.price ?? '',
+          oldPrice: p.oldPrice ?? '',
+          stock: p.stock ?? '',
+          unit: p.unit || 'adet',
+          shortDescription: p.shortDescription ?? '',
+          description: p.description ?? '',
+          features: list(p.features, ''),
+          specifications: list((p.specifications || []).map((x) => ({ key: x.key ?? '', value: x.value ?? '' })), { key: '', value: '' }),
+          tags: p.tags ?? [],
+          colors: (p.colors ?? []).map((c) => ({ name: c.name, hex: c.hex })),
+          models: list((p.models || []).map((m) => ({
+            ...m,
+            price: m.price ?? '',
+            stock: m.stock ?? '',
+            features: list(m.features, ''),
+          })), { name: '', price: '', stock: '', features: [''] }),
+          images: (p.images ?? [])
+            .map((img) => (typeof img === 'string' ? img : img?.preview || img?.file || img?.url))
+            .filter(Boolean)
+            .map((url) => ({ url, preview: url, name: url.split('/').pop(), existing: true })),
+          badge: p.badge ?? '',
+          isNew: !!p.isNewItem,
+          isFeatured: !!p.isFeatured,
+          isActive: p.isActive !== false,
+          freeShipping: !!p.freeShipping,
+          warranty: p.warranty ?? '',
+          returnDays: p.returnDays ?? 14,
+          seoTitle: p.seoTitle ?? '',
+          seoDescription: p.seoDescription ?? '',
+          seoKeywords: p.seoKeywords ?? '',
+        }));
+      })
+      .catch((e) => { if (alive) showToast(typeof e === 'string' ? e : 'Ürün yüklenemedi.'); })
+      .finally(() => { if (alive) setEditLoading(false); });
+    return () => { alive = false; };
+  }, [isEdit, editId, dispatch]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showToast = (message, type = 'error') => {
 
@@ -179,7 +240,7 @@ const AdminAddProduct = () => {
   };
 
   const removeImage = (index) => {
-    URL.revokeObjectURL(formData.images[index]?.preview);
+    if (!formData.images[index]?.existing) URL.revokeObjectURL(formData.images[index]?.preview);
     setFormData(prev => ({ ...prev, images: prev.images.filter((_, i) => i !== index) }));
     setPreviewIndex(0);
   };
@@ -368,6 +429,7 @@ const duplicateProduct = () => {
       images: formData.images,
       badge: formData.badge,
       isNew: formData.isNew,
+      isNewItem: formData.isNew, // sunucudaki alan adı
       isFeatured: formData.isFeatured,
       isActive: isDraft ? false : formData.isActive,
       freeShipping: formData.freeShipping,
@@ -378,7 +440,22 @@ const duplicateProduct = () => {
       seoKeywords: formData.seoKeywords,
     };
 
-    dispatch(createProductWithImages(productPayload));
+    if (!isEdit) {
+      dispatch(createProductWithImages(productPayload));
+      return;
+    }
+
+    // Düzenleme: SKU boşsa gönderilmez, oldPrice silindiyse null gider
+    const { isNew, ...updatePayload } = productPayload;
+    if (!updatePayload.oldPrice) updatePayload.oldPrice = null;
+    setEditSaving(true);
+    dispatch(updateProduct({ id: editId, productData: updatePayload })).unwrap()
+      .then(() => {
+        showToast(isDraft ? 'Taslak olarak kaydedildi.' : 'Ürün güncellendi.', 'success');
+        setTimeout(() => navigate(listPath), 700);
+      })
+      .catch((e) => showToast(typeof e === 'string' ? e : 'Ürün güncellenemedi.'))
+      .finally(() => setEditSaving(false));
   };
 
   const selectedCategory = categories.find(cat => cat.name === formData.category);
@@ -408,9 +485,10 @@ const duplicateProduct = () => {
               <div>
                 <h1 className="text-2xl font-bold flex items-center gap-3">
                   <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-500 rounded-xl text-white"><Package size={24} /></div>
-                  Yeni Ürün Ekle
+                  {isEdit ? 'Ürünü Düzenle' : 'Yeni Ürün Ekle'}
+                  {editLoading && <Loader2 size={20} className="animate-spin text-slate-400" />}
                 </h1>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Ürün bilgilerini eksiksiz doldurun</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{isEdit ? 'Değişiklikleri yapıp kaydedin' : 'Ürün bilgilerini eksiksiz doldurun'}</p>
               </div>
             </div>
 
@@ -420,16 +498,18 @@ const duplicateProduct = () => {
                 Önizle
               </button>
 
+{!isEdit && (
               <button onClick={duplicateProduct} className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl transition-colors">
                 <Copy size={18} />
                 Kopyala
               </button>
+              )}
 
-              <button onClick={() => handleSave(true)} disabled={isSaving} className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl transition-colors disabled:opacity-50">
+              <button onClick={() => handleSave(true)} disabled={isSaving || editLoading} className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl transition-colors disabled:opacity-50">
                 Taslak Kaydet
               </button>
 
-              <button onClick={() => handleSave(false)} disabled={isSaving} className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-xl transition-colors disabled:opacity-50 shadow-lg shadow-blue-500/25">
+              <button onClick={() => handleSave(false)} disabled={isSaving || editLoading} className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-xl transition-colors disabled:opacity-50 shadow-lg shadow-blue-500/25">
                 {isSaving ? (
                   <>
                     <Loader2 size={18} className="animate-spin" />

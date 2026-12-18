@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import SupportChat from '../../components/SupportChat';
+import SupportTickets from '../../components/SupportTickets';
 
 import { Search, BookOpen, Zap, Wifi, Shield, Smartphone, Settings, ChevronRight, ArrowRight, CheckCircle, MessageCircle, Mail, Phone, Clock, Star, Cpu, Layers, Play, ChevronDown, Home, Lock, Thermometer, Bell, HelpCircle, FileText, Video, Users, Award, TrendingUp, AlertCircle, LifeBuoy, ExternalLink, X } from 'lucide-react';
 
@@ -12,6 +13,10 @@ const Help = () => {
   const [activeArticle, setActiveArticle] = useState(null);
   const [scrollY, setScrollY] = useState(0);
   const [chatOpen, setChatOpen] = useState(false);
+  // Bildirimden gelen ?ticket=1001 ilgili talebi açar
+  const [searchParams] = useSearchParams();
+  const ticketParam = searchParams.get('ticket');
+  const [ticketsOpen, setTicketsOpen] = useState(!!ticketParam);
 
   useEffect(() => {
 
@@ -139,6 +144,17 @@ const Help = () => {
       onClick: () => setChatOpen(true),
       gradient: 'from-blue-500/5 dark:from-blue-500/10 to-transparent',
       border: 'border-blue-500/20 hover:border-blue-500/50',
+    },
+    {
+      icon: <LifeBuoy size={32} className="text-amber-600 dark:text-amber-500" />,
+      title: 'Destek Talebi',
+      desc: 'Sorununu yaz, takip numarasıyla çözülene kadar izle.',
+      badge: 'Takipli',
+      badgeColor: 'bg-amber-500/20 text-amber-600 dark:text-amber-400',
+      action: 'Taleplerim',
+      onClick: () => setTicketsOpen(true),
+      gradient: 'from-amber-500/5 dark:from-amber-500/10 to-transparent',
+      border: 'border-amber-500/20 hover:border-amber-500/50',
     },
     {
       icon: <Mail size={32} className="text-purple-600 dark:text-purple-500" />,
@@ -396,7 +412,7 @@ const Help = () => {
 
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8">
 
             {supportChannels.map((channel, i) => ( <div key={i} role="button" tabIndex={0} onClick={channel.onClick} onKeyDown={(e) => { if (e.key === 'Enter') channel.onClick?.(); }} className={`bg-white/60 dark:bg-transparent bg-gradient-to-br ${channel.gradient} backdrop-blur-sm border ${channel.border} dark:border-opacity-100 p-8 rounded-3xl transition-all group cursor-pointer shadow-sm dark:shadow-none duration-300 hover:scale-105`}>
 
@@ -541,6 +557,7 @@ const Help = () => {
       </section>
 
       <SupportChat open={chatOpen} onClose={() => setChatOpen(false)} />
+      <SupportTickets open={ticketsOpen} onClose={() => setTicketsOpen(false)} initialTicket={ticketParam} />
 
     </div>
   );

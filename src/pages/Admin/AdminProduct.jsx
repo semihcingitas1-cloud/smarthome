@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from "react-redux";
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
-import { getProducts, deleteProduct } from "../../redux/productSlice";
+import { getAdminProducts, deleteProduct } from "../../redux/productSlice";
 
 import AdminSidebar from '../../layout/AdminSidebar';
+import EditorSidebar from '../../layout/EditorSidebar';
 
 import { Plus, Search, Filter, Edit3, Trash2, Eye, Layers, Package, AlertTriangle, CheckCircle, RefreshCw, LayoutGrid, LayoutList, TrendingUp, Box, X, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -187,9 +188,11 @@ const ProductCard = ({ product, onView, onEdit, onDelete }) => (
             <Edit3 size={15} />
           </button>
 
+          {onDelete && (
           <button onClick={() => onDelete(product)} className={`p-1.5 rounded-lg transition-all dark:hover:bg-red-500/10 dark:text-slate-500 dark:hover:text-red-400 hover:bg-red-50 text-slate-400 hover:text-red-500`}>
             <Trash2 size={15} />
           </button>
+          )}
 
         </div>
 
@@ -217,11 +220,17 @@ const AdminProducts = () => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [viewTarget, setViewTarget] = useState(null);
 
-  const products = useSelector((state) => state.products.products);
+  const products = useSelector((state) => state.products.adminProducts);
+
+  // Aynı sayfa editör panelinde de kullanılır (/editor/products); editör ürün silemez
+  const location = useLocation();
+  const isEditorPanel = location.pathname.startsWith('/editor');
+  const base = isEditorPanel ? '/editor' : '/admin';
+  const Sidebar = isEditorPanel ? EditorSidebar : AdminSidebar;
 
   useEffect(() => { 
 
-    dispatch(getProducts()); 
+    dispatch(getAdminProducts()); 
   }, [dispatch]);
 
   useEffect(() => {
@@ -232,7 +241,7 @@ const AdminProducts = () => {
   const handleRefresh = async () => {
 
     setIsRefreshing(true);
-    await dispatch(getProducts());
+    await dispatch(getAdminProducts());
     await new Promise(r => setTimeout(r, 600));
     setIsRefreshing(false);
   };
@@ -303,7 +312,7 @@ const AdminProducts = () => {
 
     <div className={`flex min-h-screen dark:bg-slate-950 bg-slate-50 dark:text-slate-100 text-slate-900 transition-colors duration-300`}>
 
-      <AdminSidebar />
+      <Sidebar />
 
       <div className="flex-1 min-h-screen flex flex-col overflow-x-hidden">
 
@@ -334,7 +343,7 @@ const AdminProducts = () => {
                 <RefreshCw size={17} className={isRefreshing ? 'animate-spin' : ''} />
               </button>
 
-              <button onClick={() => navigate('/admin/addproduct')} className="flex items-center gap-2 px-4 py-2.5 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-blue-500/20">
+              <button onClick={() => navigate(`${base}/addproduct`)} className="flex items-center gap-2 px-4 py-2.5 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-blue-500/20">
                 <Plus size={16} /> Yeni Ürün
               </button>
 
@@ -412,7 +421,7 @@ const AdminProducts = () => {
 
           {viewMode === 'grid' ? ( <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
 
-            {paginated.length > 0 ? paginated.map(p => ( <ProductCard key={p.id} product={p} onView={setViewTarget} onEdit={p => navigate(`/admin/updateproduct/${p.id}`)} onDelete={setDeleteTarget} /> )) : ( <div className="col-span-full py-20 flex flex-col items-center gap-3 text-slate-500">
+            {paginated.length > 0 ? paginated.map(p => ( <ProductCard key={p.id} product={p} onView={setViewTarget} onEdit={p => navigate(`${base}/updateproduct/${p.id}`)} onDelete={isEditorPanel ? null : setDeleteTarget} /> )) : ( <div className="col-span-full py-20 flex flex-col items-center gap-3 text-slate-500">
 
               <Package size={44} className={'dark:text-slate-700 text-slate-300'} strokeWidth={1.5} />
               <p className="text-sm font-medium">Kriterlere uygun ürün bulunamadı.</p>
@@ -484,13 +493,15 @@ const AdminProducts = () => {
                           <Eye size={15} />
                         </button>
 
-                        <button onClick={() => navigate(`/admin/updateproduct/${product.id}`)} className={`p-2 rounded-xl transition-all dark:hover:bg-amber-500/10 dark:text-slate-500 dark:hover:text-amber-400 hover:bg-amber-50 text-slate-400 hover:text-amber-500`} title="Düzenle">
+                        <button onClick={() => navigate(`${base}/updateproduct/${product.id}`)} className={`p-2 rounded-xl transition-all dark:hover:bg-amber-500/10 dark:text-slate-500 dark:hover:text-amber-400 hover:bg-amber-50 text-slate-400 hover:text-amber-500`} title="Düzenle">
                           <Edit3 size={15} />
                         </button>
 
+                        {!isEditorPanel && (
                         <button onClick={() => setDeleteTarget(product)} className={`p-2 rounded-xl transition-all dark:hover:bg-red-500/10 dark:text-slate-500 dark:hover:text-red-400 hover:bg-red-50 text-slate-400 hover:text-red-500`} title="Sil">
                           <Trash2 size={15} />
                         </button>
+                        )}
 
                       </div>
 

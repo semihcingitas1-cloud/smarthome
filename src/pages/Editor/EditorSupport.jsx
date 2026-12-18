@@ -1,47 +1,13 @@
 // src/pages/Editor/EditorSupport.jsx
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 
 import EditorSidebar from '../../layout/EditorSidebar';
+import { getEditorTicketsApi, getEditorTicketApi, replyEditorTicketApi, updateEditorTicketApi, apiMessage, isMissingEndpoint } from '../../services/adminApi';
 
 import {
-  LifeBuoy, Sparkles, Search, Send, Clock, User, Package, Zap, CheckCircle2, Inbox
+  LifeBuoy, Sparkles, Search, Send, Clock, User, Package, Zap, CheckCircle2, Inbox, Loader2, RefreshCw
 } from 'lucide-react';
-
-// ───────── ÖRNEK VERİLER (API'ye bağlarken burayı değiştir) ─────────
-const INITIAL_TICKETS = [
-  {
-    id: 'TK-1042', customer: 'Selin Aydın', email: 'selin@ornek.com', subject: 'Röle cihazı uygulamada görünmüyor',
-    status: 'open', priority: 'high', order: 'SH-261013-482910', time: '10 dk önce', unread: true,
-    messages: [
-      { from: 'customer', text: 'Merhaba, aldığım röle cihazını uygulamaya ekleyemiyorum. Bluetooth taramasında görünmüyor.', time: '14:02' },
-      { from: 'customer', text: 'Cihazın LED\'i yanıp sönüyor, bu normal mi?', time: '14:04' },
-    ],
-  },
-  {
-    id: 'TK-1041', customer: 'Burak Şahin', email: 'burak@ornek.com', subject: 'Siparişim ne zaman kargoya verilir?',
-    status: 'open', priority: 'medium', order: 'SH-261012-120344', time: '42 dk önce', unread: true,
-    messages: [
-      { from: 'customer', text: 'Üç gün önce sipariş verdim, hâlâ hazırlanıyor görünüyor.', time: '13:20' },
-    ],
-  },
-  {
-    id: 'TK-1039', customer: 'Ayşe Çelik', email: 'ayse@ornek.com', subject: 'Fatura bilgisi güncelleme',
-    status: 'pending', priority: 'low', order: 'SH-261011-774120', time: '2 sa önce', unread: false,
-    messages: [
-      { from: 'customer', text: 'Fatura bilgilerimi şirket adına değiştirmek istiyorum.', time: '11:45' },
-      { from: 'editor', text: 'Merhaba, vergi numaranızı ve unvanınızı paylaşırsanız güncelleyebiliriz.', time: '12:10' },
-    ],
-  },
-  {
-    id: 'TK-1036', customer: 'Emre Koç', email: 'emre@ornek.com', subject: 'Kupon kodu çalışmıyor',
-    status: 'resolved', priority: 'low', order: '-', time: 'Dün', unread: false,
-    messages: [
-      { from: 'customer', text: 'SMART10 kodunu girince geçersiz diyor.', time: 'Dün 16:30' },
-      { from: 'editor', text: 'Bu kupon süresi dolduğu için kapatılmıştı. AKILLIEV20 kodunu deneyebilirsiniz.', time: 'Dün 16:48' },
-      { from: 'customer', text: 'Teşekkürler, çalıştı!', time: 'Dün 17:02' },
-    ],
-  },
-];
 
 const QUICK_REPLIES = [
   'Merhaba, talebinizi inceliyoruz, kısa süre içinde dönüş yapacağız.',
@@ -67,66 +33,152 @@ const inputCls =
 const cardCls = 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-3xl shadow-sm';
 
 const StatusBadge = ({ status }) => (
-  <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${STATUS_META[status].cls}`}>
-    {STATUS_META[status].label}
+  <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${(STATUS_META[status] ?? STATUS_META.open).cls}`}>
+    {(STATUS_META[status] ?? STATUS_META.open).label}
   </span>
 );
 
-const initials = (name) => name.split(' ').map((w) => w[0]).join('');
+const initials = (name) => String(name || '?').split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+
+const timeAgo = (d) => {
+  if (!d) return '';
+  const min = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000));
+  if (min < 1) return 'şimdi';
+  if (min < 60) return `${min} dk önce`;
+  if (min < 1440) return `${Math.round(min / 60)} sa önce`;
+  if (min < 2880) return 'Dün';
+  return new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+};
+
+const msgTime = (d) => {
+  const date = new Date(d);
+  const sameDay = date.toDateString() === new Date().toDateString();
+  const hm = date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  return sameDay ? hm : `${date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })} ${hm}`;
+};
+
+const LIST_POLL_MS = 15000;
+const THREAD_POLL_MS = 6000;
 
 const EditorSupport = () => {
 
-  const [tickets, setTickets] = useState(INITIAL_TICKETS);
-  const [selectedId, setSelectedId] = useState(INITIAL_TICKETS[0].id);
+  const [tickets, setTickets] = useState([]);
+  const [counts, setCounts] = useState({ all: 0, open: 0, pending: 0, resolved: 0 });
+  const [selectedId, setSelectedId] = useState(null);
+  const [selected, setSelected] = useState(null);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [debounced, setDebounced] = useState('');
   const [reply, setReply] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
 
   const threadEndRef = useRef(null);
-
-  const selected = tickets.find((t) => t.id === selectedId);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
   useEffect(() => {
+    const t = setTimeout(() => setDebounced(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const loadList = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
+    try {
+      const data = await getEditorTicketsApi({ status: filter, search: debounced || undefined });
+      setTickets(data.tickets ?? []);
+      setCounts(data.counts ?? {});
+      setError('');
+    } catch (e) {
+      if (!quiet) {
+        setError(isMissingEndpoint(e)
+          ? 'Sunucuda destek talebi uç noktaları yok. Sunucuyu güncel mqttserver dosyalarıyla güncelleyip yeniden başlatın.'
+          : apiMessage(e, 'Talepler alınamadı.'));
+      }
+    } finally {
+      if (!quiet) setLoading(false);
+    }
+  }, [filter, debounced]);
+
+  useEffect(() => {
+    loadList();
+    const t = setInterval(() => { if (!document.hidden) loadList(true); }, LIST_POLL_MS);
+    return () => clearInterval(t);
+  }, [loadList]);
+
+  // İlk açılışta en üstteki talebi seç
+  useEffect(() => {
+    if (!selectedId && tickets.length) setSelectedId(tickets[0].id);
+  }, [tickets, selectedId]);
+
+  const loadTicket = useCallback(async (id, quiet = false) => {
+    try {
+      const t = await getEditorTicketApi(id);
+      setSelected((prev) => (prev && prev.id === id && prev.messages?.length === t.messages.length && prev.status === t.status && prev.priority === t.priority ? prev : t));
+      setTickets((prev) => prev.map((x) => (x.id === id ? { ...x, unread: false } : x)));
+    } catch (e) {
+      if (!quiet) toast.error(apiMessage(e, 'Talep açılamadı.'));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!selectedId) { setSelected(null); return undefined; }
+    setSelected((prev) => (prev?.id === selectedId ? prev : null));
+    loadTicket(selectedId);
+    const t = setInterval(() => { if (!document.hidden) loadTicket(selectedId, true); }, THREAD_POLL_MS);
+    return () => clearInterval(t);
+  }, [selectedId, loadTicket]);
+
+  useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [selectedId, selected?.messages.length]);
+  }, [selectedId, selected?.messages?.length]);
 
-  const counts = useMemo(() => ({
-    all: tickets.length,
-    open: tickets.filter((t) => t.status === 'open').length,
-    pending: tickets.filter((t) => t.status === 'pending').length,
-    resolved: tickets.filter((t) => t.status === 'resolved').length,
-  }), [tickets]);
-
-  const filtered = tickets.filter((t) => {
-    if (filter !== 'all' && t.status !== filter) return false;
-    const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return [t.id, t.customer, t.subject].some((v) => v.toLowerCase().includes(q));
-  });
+  const filtered = tickets;
 
   const openTicket = (id) => {
     setSelectedId(id);
     setReply('');
-    setTickets((prev) => prev.map((t) => (t.id === id ? { ...t, unread: false } : t)));
   };
 
-  const setStatus = (status) =>
-    setTickets((prev) => prev.map((t) => (t.id === selectedId ? { ...t, status } : t)));
+  const applyTicket = (t) => {
+    setSelected(t);
+    setTickets((prev) => prev.map((x) => (x.id === t.id ? { ...x, status: t.status, priority: t.priority, unread: false, lastMessageAt: t.lastMessageAt } : x)));
+  };
 
-  const sendReply = () => {
+  const setStatus = async (status) => {
+    try {
+      applyTicket(await updateEditorTicketApi(selectedId, { status }));
+      loadList(true);
+      if (status === 'resolved') toast.success('Talep çözüldü olarak işaretlendi');
+    } catch (e) {
+      toast.error(apiMessage(e, 'Durum değiştirilemedi.'));
+    }
+  };
+
+  const setPriority = async (priority) => {
+    try {
+      applyTicket(await updateEditorTicketApi(selectedId, { priority }));
+    } catch (e) {
+      toast.error(apiMessage(e, 'Öncelik değiştirilemedi.'));
+    }
+  };
+
+  const sendReply = async () => {
     const text = reply.trim();
-    if (!text) return;
-    const now = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-    setTickets((prev) => prev.map((t) =>
-      t.id === selectedId
-        ? { ...t, status: t.status === 'open' ? 'pending' : t.status, messages: [...t.messages, { from: 'editor', text, time: now }] }
-        : t
-    ));
-    setReply('');
+    if (!text || sending) return;
+    setSending(true);
+    try {
+      applyTicket(await replyEditorTicketApi(selectedId, text));
+      setReply('');
+      loadList(true);
+    } catch (e) {
+      toast.error(apiMessage(e, 'Yanıt gönderilemedi.'));
+    } finally {
+      setSending(false);
+    }
   };
 
   const filterTabs = [
@@ -170,6 +222,13 @@ const EditorSupport = () => {
 
         <section className="py-8 px-6 max-w-6xl mx-auto">
 
+          {error && (
+            <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-sm text-red-700 dark:text-red-300">
+              <span>{error}</span>
+              <button onClick={() => loadList()} className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold bg-white/70 dark:bg-slate-900 whitespace-nowrap cursor-pointer"><RefreshCw size={14} /> Tekrar dene</button>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
 
             {/* Sol: talep listesi */}
@@ -199,7 +258,7 @@ const EditorSupport = () => {
                           : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-700'
                       }`}
                     >
-                      {tab.label} <span className="opacity-70">({counts[tab.value]})</span>
+                      {tab.label} <span className="opacity-70">({counts[tab.value] ?? 0})</span>
                     </button>
                   ))}
                 </div>
@@ -207,7 +266,9 @@ const EditorSupport = () => {
               </div>
 
               <div className="max-h-[560px] overflow-y-auto divide-y divide-gray-50 dark:divide-slate-800/40">
-                {filtered.length === 0 ? (
+                {loading && filtered.length === 0 ? (
+                  <div className="flex justify-center py-16 text-gray-400"><Loader2 size={26} className="animate-spin" /></div>
+                ) : filtered.length === 0 ? (
                   <div className="flex flex-col items-center gap-3 py-16 text-gray-400 dark:text-slate-500">
                     <Inbox size={36} className="stroke-[1.2]" />
                     <p className="text-sm font-medium">Talep bulunamadı.</p>
@@ -229,12 +290,12 @@ const EditorSupport = () => {
                           {t.customer}
                           {t.unread && <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />}
                         </span>
-                        <span className="text-xs text-gray-400 dark:text-slate-500 shrink-0">{t.time}</span>
+                        <span className="text-xs text-gray-400 dark:text-slate-500 shrink-0">{timeAgo(t.lastMessageAt)}</span>
                       </div>
                       <p className={`text-xs mt-0.5 truncate ${t.unread ? 'font-semibold text-gray-800 dark:text-slate-200' : 'text-gray-500 dark:text-slate-400'}`}>{t.subject}</p>
                       <div className="flex items-center gap-2 mt-2">
                         <StatusBadge status={t.status} />
-                        <span className={`text-xs font-bold ${PRIORITY_META[t.priority].cls}`}>● {PRIORITY_META[t.priority].label}</span>
+                        <span className={`text-xs font-bold ${(PRIORITY_META[t.priority] ?? PRIORITY_META.medium).cls}`}>● {(PRIORITY_META[t.priority] ?? PRIORITY_META.medium).label}</span>
                         <span className="text-xs font-mono text-gray-400 dark:text-slate-500 ml-auto">{t.id}</span>
                       </div>
                     </div>
@@ -247,7 +308,9 @@ const EditorSupport = () => {
             {/* Sağ: yazışma */}
             <div className={`${cardCls} lg:col-span-3 overflow-hidden flex flex-col`}>
 
-              {selected ? (
+              {selectedId && !selected ? (
+                <div className="flex justify-center py-24 text-gray-400"><Loader2 size={28} className="animate-spin" /></div>
+              ) : selected ? (
                 <>
                   {/* Talep başlığı */}
                   <div className="p-5 border-b border-gray-100 dark:border-slate-800/60 space-y-3">
@@ -257,36 +320,49 @@ const EditorSupport = () => {
                         <div className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400">{selected.id}</div>
                         <h2 className="text-lg font-black leading-tight mt-0.5">{selected.subject}</h2>
                       </div>
-                      <select
-                        value={selected.status}
-                        onChange={(e) => setStatus(e.target.value)}
-                        className={`${inputCls} sm:w-40 cursor-pointer font-medium`}
-                      >
-                        {Object.entries(STATUS_META).map(([value, m]) => (
-                          <option key={value} value={value}>{m.label}</option>
-                        ))}
-                      </select>
+                      <div className="flex gap-2 sm:w-72">
+                        <select
+                          value={selected.priority}
+                          onChange={(e) => setPriority(e.target.value)}
+                          aria-label="Öncelik"
+                          className={`${inputCls} cursor-pointer font-medium`}
+                        >
+                          {Object.entries(PRIORITY_META).map(([value, m]) => (
+                            <option key={value} value={value}>{m.label} öncelik</option>
+                          ))}
+                        </select>
+                        <select
+                          value={selected.status}
+                          onChange={(e) => setStatus(e.target.value)}
+                          aria-label="Durum"
+                          className={`${inputCls} cursor-pointer font-medium`}
+                        >
+                          {Object.entries(STATUS_META).map(([value, m]) => (
+                            <option key={value} value={value}>{m.label}</option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-gray-500 dark:text-slate-400">
-                      <span className="flex items-center gap-1.5"><User size={13} /> {selected.customer} • {selected.email}</span>
-                      <span className="flex items-center gap-1.5"><Package size={13} /> Sipariş: <span className="font-mono">{selected.order}</span></span>
-                      <span className="flex items-center gap-1.5"><Clock size={13} /> {selected.time}</span>
+                      <span className="flex items-center gap-1.5"><User size={13} /> {selected.customer} • <a href={`mailto:${selected.email}`} className="hover:text-blue-500">{selected.email}</a></span>
+                      <span className="flex items-center gap-1.5"><Package size={13} /> Sipariş: <span className="font-mono">{selected.order || '-'}</span></span>
+                      <span className="flex items-center gap-1.5"><Clock size={13} /> Açıldı: {msgTime(selected.createdAt)}</span>
                     </div>
 
                   </div>
 
                   {/* Mesajlar */}
                   <div className="p-5 space-y-3 max-h-[380px] overflow-y-auto bg-gray-50/50 dark:bg-slate-950/30">
-                    {selected.messages.map((m, i) => (
-                      <div key={i} className={`flex ${m.from === 'editor' ? 'justify-end' : 'justify-start'}`}>
+                    {selected.messages.map((m) => (
+                      <div key={m.id} className={`flex ${m.from === 'editor' ? 'justify-end' : 'justify-start'}`}>
                         <div className={`max-w-[85%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
                           m.from === 'editor'
                             ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-br-md'
                             : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-bl-md'
                         }`}>
-                          {m.text}
-                          <div className={`text-[10px] mt-1 text-right ${m.from === 'editor' ? 'text-white/70' : 'text-gray-400 dark:text-slate-500'}`}>{m.time}</div>
+                          <span className="whitespace-pre-wrap break-words">{m.text}</span>
+                          <div className={`text-[10px] mt-1 text-right ${m.from === 'editor' ? 'text-white/70' : 'text-gray-400 dark:text-slate-500'}`}>{m.from === 'editor' && m.staff ? `${m.staff} • ` : ''}{msgTime(m.createdAt)}</div>
                         </div>
                       </div>
                     ))}
@@ -321,10 +397,10 @@ const EditorSupport = () => {
                     <div className="flex flex-col sm:flex-row gap-3">
                       <button
                         onClick={sendReply}
-                        disabled={!reply.trim()}
+                        disabled={!reply.trim() || sending}
                         className="flex-1 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2 shadow-md shadow-blue-500/10 cursor-pointer text-sm"
                       >
-                        <Send size={16} /> Yanıtla
+                        {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} Yanıtla
                       </button>
                       {selected.status !== 'resolved' && (
                         <button
@@ -341,7 +417,7 @@ const EditorSupport = () => {
               ) : (
                 <div className="flex flex-col items-center gap-3 py-24 text-gray-400 dark:text-slate-500">
                   <LifeBuoy size={40} className="stroke-[1.2]" />
-                  <p className="text-sm font-medium">Soldan bir talep seçin.</p>
+                  <p className="text-sm font-medium">{tickets.length ? 'Soldan bir talep seçin.' : 'Henüz destek talebi yok. Müşteriler Yardım sayfasından talep açabilir.'}</p>
                 </div>
               )}
 
